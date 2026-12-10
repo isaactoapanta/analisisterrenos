@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Análisis estadístico de dos variables</title>
+<style>
+:root{
+  --bg:#0b1220; --panel:#121a2b; --panel2:#0f1727; --line:#22304a; --soft:#1a2438;
+  --text:#e7eef7; --muted:#8ea0bb; --teal:#2dd4bf; --teal2:#14b8a6; --orange:#fb923c;
+  --blue:#60a5fa; --red:#f87171; --green:#4ade80; --shadow:0 18px 40px rgba(0,0,0,.25);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(circle at top,#0f1a31 0%,#0b1220 45%,#08101d 100%);color:var(--text)}
+a{color:inherit}
+button,input,select{font:inherit}
+.container{max-width:1360px;margin:0 auto;padding:0 18px}
+header{position:sticky;top:0;z-index:20;background:rgba(8,16,29,.86);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0}
+.brand h1{font-size:clamp(20px,3vw,34px);line-height:1.05;margin:0;letter-spacing:-.02em}
+.brand p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.nav{display:flex;gap:8px;flex-wrap:wrap}
+.nav button,.ghost{background:#111a2a;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px 14px;cursor:pointer;transition:.2s}
+.nav button.active,.nav button:hover,.ghost:hover{border-color:#2e486f;background:#172338}
+main{padding:28px 0 36px}
+.view{display:none}
+.view.active{display:block}
+.hero{display:grid;grid-template-columns:1.25fr .95fr;gap:18px;align-items:stretch;margin-bottom:22px}
+.card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow)}
+.hero-main{padding:26px}
+.hero-main .eyebrow{display:inline-flex;gap:8px;align-items:center;color:var(--teal);font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.18em;background:rgba(45,212,191,.1);padding:8px 12px;border-radius:999px;border:1px solid rgba(45,212,191,.18)}
+.hero-main h2{font-size:clamp(30px,4.5vw,56px);margin:18px 0 10px;line-height:1.02;letter-spacing:-.04em}
+.hero-main p{color:#c2d1e5;max-width:760px;line-height:1.65}
+.hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
+.primary,.secondary{padding:12px 18px;border-radius:14px;border:1px solid transparent;cursor:pointer;font-weight:700}
+.primary{background:linear-gradient(135deg,var(--teal2),var(--teal));color:#06211e}
+.secondary{background:#0e1727;color:var(--text);border-color:var(--line)}
+.hero-side{padding:22px;display:grid;gap:14px}
+.mini-stat{padding:16px 18px;background:#0d1526;border:1px solid var(--line);border-radius:18px}
+.mini-stat label{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}
+.mini-stat strong{font-size:26px}
+.pill-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.pill{display:inline-flex;align-items:center;gap:8px;background:#0d1526;border:1px solid var(--line);color:#dce6f5;padding:10px 13px;border-radius:999px;font-size:13px}
+.grid-2{display:grid;grid-template-columns:350px 1fr;gap:18px;margin-top:18px}
+.grid-2-1{display:grid;grid-template-columns:1.15fr .85fr;gap:18px;margin-top:18px}
+.stack{display:grid;gap:18px}
+.card h3{margin:0 0 14px;font-size:18px;letter-spacing:-.02em}
+.section-pad{padding:20px}
+.filters{display:grid;gap:12px}
+.field label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}
+.field select,.field input[type="number"],.field input[type="search"]{width:100%;background:#0b1322;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:11px 12px;outline:none}
+.range-wrap{display:grid;gap:6px}
+.range-wrap output{justify-self:end;color:var(--teal);font-weight:700;font-size:12px}
+input[type="range"]{width:100%;accent-color:var(--teal)}
+.filter-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+.map-shell{position:relative;overflow:hidden;border-radius:18px;border:1px solid var(--line);background:#09111e;min-height:0}
+.map-shell img{display:block;width:100%;height:auto;opacity:.95}
+.map-overlay{position:absolute;inset:0;pointer-events:none}
+.hotspot{position:absolute;pointer-events:auto;border:none;background:transparent;color:#fff;cursor:pointer;transform:translate(-50%,-50%);text-align:center}
+.hotspot .dot{width:18px;height:18px;border-radius:50%;background:var(--teal);border:3px solid rgba(255,255,255,.9);box-shadow:0 0 0 6px rgba(45,212,191,.14);margin:0 auto 8px}
+.hotspot .bubble{background:rgba(10,17,30,.88);border:1px solid rgba(255,255,255,.16);padding:8px 10px;border-radius:14px;min-width:120px;box-shadow:var(--shadow)}
+.hotspot strong{display:block;font-size:14px}
+.hotspot span{font-size:11px;color:#b9c8dc}
+.hotspot.active .dot{background:var(--orange);box-shadow:0 0 0 8px rgba(251,146,60,.18)}
+.parroquia-pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.mini-btn{border:1px solid var(--line);background:#0c1525;color:#e6edf7;padding:8px 10px;border-radius:999px;font-size:12px;cursor:pointer}
+.mini-btn.active,.mini-btn:hover{background:#152238;border-color:#2a4668}
+.note{background:rgba(45,212,191,.08);border:1px solid rgba(45,212,191,.18);padding:12px 14px;border-radius:14px;color:#cfe7e4;font-size:13px;line-height:1.5;margin-top:14px}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.kpi{padding:16px;background:#0d1526;border:1px solid var(--line);border-radius:16px}
+.kpi label{display:block;color:var(--muted);font-size:12px;margin-bottom:7px}
+.kpi b{display:block;font-size:24px;line-height:1.1}
+.kpi small{display:block;color:#99abc2;margin-top:5px}
+.chart{min-height:320px;border:1px solid var(--line);border-radius:18px;padding:10px;background:#0b1322}
+.chart svg{width:100%;height:auto;display:block}
+.subtle{color:var(--muted)}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:18px}
+table{width:100%;border-collapse:collapse;font-size:13px;background:#0b1322}
+th,td{padding:11px 12px;border-bottom:1px solid #182337;text-align:left;white-space:nowrap}
+th{position:sticky;top:0;background:#0d1628;color:#d8e4f4}
+tr:hover td{background:#0d172a}
+.dashboard-title{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:14px}
+.dashboard-title p{margin:0;color:var(--muted)}
+.controls{display:grid;grid-template-columns:1fr;gap:14px}
+.slider-card{padding:16px;background:#0d1526;border:1px solid var(--line);border-radius:16px}
+.slider-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.slider-card input[type="number"]{width:140px;background:#0b1322;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 10px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
+.empty{padding:18px;border:1px dashed #35506e;border-radius:18px;background:#0c1525;color:#c7d3e3}
+.conclusions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.conclusions article{padding:16px;background:#0d1526;border:1px solid var(--line);border-radius:16px}
+.conclusions h4{margin:0 0 8px;font-size:15px}
+.conclusions p{margin:0;color:#c6d3e6;line-height:1.6;font-size:14px}
+.footer-note{margin-top:18px;color:var(--muted);font-size:12px;line-height:1.5}
+@media (max-width:1100px){.grid-2,.grid-2-1,.hero,.duo{grid-template-columns:1fr}.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.controls{grid-template-columns:1fr}.map-shell{min-height:auto}}
+@media (max-width:700px){.kpi-grid,.conclusions{grid-template-columns:1fr}.topbar{align-items:flex-start;flex-direction:column}.hero-main h2{font-size:34px}.brand h1{font-size:24px}}
+.card{box-shadow:none;border-radius:14px}.kpi{min-width:0}.kpi b{font-size:clamp(14px,1.65vw,21px);overflow-wrap:anywhere}.map-shell .hotspot .bubble{min-width:90px;padding:6px 8px}.chart{min-height:0}.table-wrap{max-height:450px}.hero-main h2{font-size:clamp(28px,4vw,46px)}@media(max-width:600px){.hotspot .bubble{min-width:65px!important}.hotspot strong{font-size:10px}.hotspot span{font-size:9px}.hotspot .dot{width:12px;height:12px;margin-bottom:3px}} 
+.map-controls{padding:14px;background:#0b1322;border:1px solid var(--line);border-radius:14px;margin:12px 0}.map-controls .filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.map-controls .filter-actions{grid-column:1/-1}.map-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0;font-size:13px;color:var(--muted)}.schematic{aspect-ratio:900/410;min-height:320px;position:relative;overflow:hidden}.map-background{position:absolute;inset:0;width:100%;height:100%}.map-parishes{position:absolute;inset:0;pointer-events:none}.canton-tag,.map-pin{position:absolute;transform:translate(-50%,-50%);color:var(--text);border:1px solid #3b716d;border-radius:10px;background:#102b2a;cursor:pointer;display:flex;align-items:center;gap:7px;padding:7px 10px;white-space:nowrap;pointer-events:auto;box-shadow:0 3px 9px #0005}.canton-tag{z-index:2;font-size:13px;flex-wrap:wrap;justify-content:center}.canton-tag span{font-size:11px;color:#a6d7ce}.santa-tag{background:#35261c;border-color:#b0784a}.map-pin{font-size:12px;border-color:#315c68;background:#112536}.map-pin b{display:grid;place-items:center;min-width:25px;height:25px;border-radius:50%;background:#146e68;color:white;font-size:11px}.map-pin.santa-pin b{background:#a85f30}.map-pin.active,.canton-tag.active{border-color:#fb923c;outline:2px solid #fb923c;outline-offset:2px}.map-pin.dim{opacity:.4}.map-pin:hover,.canton-tag:hover{filter:brightness(1.3)}.surface-controls{display:flex;gap:18px;align-items:center;flex-wrap:wrap;padding:8px 0}.surface-controls label{flex:1;min-width:120px;font-size:12px;color:var(--muted)}#surfaceChart{max-width:900px;margin:auto;touch-action:none;cursor:grab}#surfaceChart:active{cursor:grabbing}@media(max-width:760px){.map-controls .filters{grid-template-columns:repeat(2,minmax(0,1fr))}.map-pin{padding:4px;font-size:10px;gap:3px}.map-pin b{min-width:19px;height:19px;font-size:10px}.canton-tag{padding:5px;font-size:11px}.canton-tag span{font-size:10px}.schematic{aspect-ratio:auto;height:340px}.map-background{height:100%}}@media(max-width:420px){.map-pin{font-size:9px}.canton-tag{flex-direction:column;gap:1px}.map-pin b{min-width:16px;height:16px;font-size:9px}}
+
+.cartography{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px}.province-panel,.local-panel{background:#0b1422;border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}.map-caption{display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap;padding:0 3px 8px}.map-caption small{color:var(--muted);font-size:11px}.province-frame,.local-frame{position:relative;aspect-ratio:960/786}.local-frame{aspect-ratio:420/390}.province-svg,.local-svg{display:block;width:100%;height:100%}.canton-shape{cursor:pointer;transition:filter .15s}.canton-shape:hover,.canton-shape.selected{filter:brightness(1.35);stroke-width:4}.province-frame .canton-tag{max-width:40%;font-size:12px;white-space:normal;text-align:center;padding:5px 7px;gap:3px;flex-direction:column}.province-frame .canton-tag span{font-size:10px}.map-legend{display:flex;flex-wrap:wrap;gap:8px 14px;color:var(--muted);font-size:11px;padding:8px 2px}.map-legend span{display:flex;align-items:center;gap:5px}.map-legend i{display:inline-block;width:10px;height:10px;border:1px solid #708298;border-radius:2px}.local-frame .map-pin{padding:4px 6px;gap:5px;font-size:clamp(9px,1vw,12px);background:#17283a;max-width:47%}.local-frame .map-pin b{min-width:20px;height:20px;font-size:10px}.reference-dot{position:absolute;width:10px;height:10px;background:#52d1bc;border:2px solid #e1fff8;border-radius:50%;transform:translate(-50%,-50%)}.reference-dot.active{background:#fb923c}.reference-dot.dim{opacity:.35}.santa-local{width:100%;margin-top:10px;text-align:center}.footer-note a{color:#79c9e5}.map-parishes{z-index:2}.local-frame .map-pin.dim{opacity:.58}.local-frame .map-pin.dim:hover{opacity:1}@media(max-width:800px){.cartography{grid-template-columns:1fr}.local-frame{max-width:480px;margin:auto}.province-frame .canton-tag{font-size:11px}.local-frame .map-pin{font-size:11px}}
+
+/* Cartography-only corrections */
+.canton-shape:focus,.parish-area:focus{outline:none}.canton-shape:focus-visible{stroke:#f9c27b;stroke-width:4}
+.cartography .province-frame,.cartography .local-frame{overflow:hidden}
+.local-frame .parish-area{stroke:#607589;stroke-width:1;stroke-linejoin:round;fill:#243649}
+.local-frame .parish-area[data-zone]{fill:#245c57;stroke:#60c8b8;cursor:pointer}
+.local-frame .parish-area[data-zone]:hover,.local-frame .parish-area.is-selected{fill:#31847b;stroke:#f9b579;stroke-width:2.3}
+.local-frame .map-pin{white-space:nowrap;max-width:none;font-size:clamp(9px,1vw,12px)}
+.local-frame .reference-dot{z-index:1}.local-frame .map-pin{z-index:2}
+.local-frame .map-pin:focus-visible{outline:2px solid #f9b579;outline-offset:2px}
+.local-santa-summary{display:none;min-height:190px;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:22px;gap:12px;background:#101b29;border:1px solid #34465a;border-radius:12px;color:var(--text)}
+.local-santa-summary b{font-size:1.3rem}.local-santa-summary p{margin:0;color:var(--muted)}
+.local-panel.show-santa .local-frame{display:none}.local-panel.show-santa .local-santa-summary{display:flex}
+.local-panel:not(.show-santa) .santa-local{display:none}.local-panel.show-santa .santa-local{display:block}
+
+.choice-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
+.choice-box{padding:15px;border:1px solid var(--line);background:#0b1322;border-radius:12px;min-width:0}
+.choice-box strong{display:block;color:#00e5ff;font-size:clamp(16px,2vw,23px);margin:6px 0;overflow-wrap:anywhere}
+.choice-box p{font-size:13px;margin:7px 0;line-height:1.5;color:var(--text)}
+.choice-box small{color:var(--muted)}
+.choice-box .choice-score{color:#65ff6b;font-weight:700}
+@media(max-width:750px){.choice-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="container topbar">
+    <div class="brand">
+      <h1>Análisis estadístico de dos variables</h1>
+      <p>Metraje (variable explicativa) y valor económico (variable respuesta)</p>
+    </div>
+    <nav class="nav">
+      <button class="active" data-view-target="inicio">Inicio</button>
+      <button data-view-target="geo">Dashboard 1</button>
+      <button data-view-target="modelo">Dashboard 2</button>
+    </nav>
+  </div>
+</header>
+<main class="container">
+  <section id="inicio" class="view active">
+    <div class="hero">
+      <article class="card hero-main">
+        <span class="eyebrow">Estadística analítica</span>
+        <h2>Metraje y valor económico de terrenos</h2>
+        <p>Este sitio analiza la relación entre <b>metraje</b> y <b>valor económico</b> en 195 terrenos. El primer dashboard está orientado a la toma de decisiones con filtros y mapa cantonal interactivo. El segundo dashboard se centra en la asociación lineal, la regresión, el error cuadrático medio y el comportamiento de los parámetros <b>θ₀</b> y <b>θ₁</b>.</p>
+        <div class="pill-row">
+          <span class="pill">📏 X: metraje</span>
+          <span class="pill">💵 Y: valor económico</span>
+          <span class="pill">📍 Azuay · Cuenca y Santa Isabel</span>
+        </div>
+        <div class="hero-actions">
+          <button class="primary" onclick="showView('geo')">Abrir dashboard 1</button>
+          <button class="secondary" onclick="showView('modelo')">Abrir dashboard 2</button>
+        </div>
+      </article>
+      <aside class="card hero-side">
+        <div class="mini-stat"><label>Registros</label><strong id="homeN">195</strong></div>
+        <div class="mini-stat"><label>Parroquias / zonas</label><strong id="homeParroquias">7</strong></div>
+        <div class="mini-stat"><label>Modelo global R²</label><strong id="homeR2">—</strong></div>
+        <div class="mini-stat"><label>Asociación lineal</label><strong id="homeR">—</strong></div>
+      </aside>
+    </div>
+
+    <div class="grid-2-1">
+      <article class="card section-pad">
+        <h3>Dashboard 1 · Mapa + filtros + estadísticos</h3>
+        <p class="subtle">Filtra por cantón, parroquia, servicios, alcantarillado, topografía, presupuesto y metraje para comparar subconjuntos y apoyar decisiones de compra.</p>
+      </article>
+      <article class="card section-pad">
+        <h3>Dashboard 2 · Dispersión + recta + error</h3>
+        <p class="subtle">Incluye covarianza, Pearson, recta de regresión, R², EMC, residuos y diales para modificar θ₀ y θ₁, curvas de error y superficie 3D interactiva.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="geo" class="view">
+    <div class="dashboard-title">
+      <div>
+        <h2 style="margin:0 0 4px">Dashboard 1 · Zonas y estadísticos</h2>
+        <p>Selección por cantón, parroquia y características del terreno.</p>
+      </div>
+      <button class="ghost" onclick="showView('inicio')">← Volver al inicio</button>
+    </div>
+
+    <div class="stack">
+
+
+      <section class="stack">
+        <article class="card section-pad">
+          <h3>Mapa interactivo · Azuay</h3><p class="subtle">Selecciona un cantón o una parroquia directamente en el mapa, y combina los filtros.</p>
+          <div class="map-controls"><div class="filters">
+          <div class="field"><label>Cantón</label><select id="f_canton"></select></div>
+          <div class="field"><label>Parroquia / zona</label><select id="f_parroquia"></select></div>
+          <div class="field"><label>Zona</label><select id="f_zona"></select></div>
+          <div class="field"><label>Alcantarillado</label><select id="f_alc"></select></div>
+          <div class="field"><label>Servicios básicos</label><select id="f_serv"></select></div>
+          <div class="field"><label>Topografía</label><select id="f_topo"></select></div>
+          <div class="field range-wrap"><label>Metraje mínimo</label><output id="metrajeOut">0 m²</output><input id="f_metraje" type="range" min="0" max="82000" step="50" value="0"></div>
+          <div class="field range-wrap"><label>Precio máximo</label><output id="precioOut">$7.700.000</output><input id="f_precio" type="range" min="9900" max="7700000" step="any" value="7700000"></div>
+          <div class="filter-actions">
+            <button class="primary" onclick="resetFilters()">Restablecer filtros</button>
+            <button class="secondary" onclick="showView('modelo')">Ir al dashboard 2</button>
+          </div>
+        </div></div>
+          <div class="map-toolbar"><button class="mini-btn" onclick="pickCanton('')">Todos los cantones</button><span id="mapSelection" aria-live="polite"></span></div>
+          <div class="cartography">
+<div class="province-panel"><div class="map-caption"><b>Provincia de Azuay</b><small>Selecciona un cantón</small></div><div class="province-frame"><svg class="province-svg" viewBox="0 0 960 786" role="img" aria-label="Mapa de los cantones de Azuay; contornos simplificados a partir de referencia cartográfica"><rect width="960" height="786" fill="#0b1422"/><path d="M112 153 L148 143 181 129 170 106 190 90 203 65 226 86 239 88 239 44 253 45 284 82 286 45 330 26 333 57 350 80 376 98 398 119 420 128 443 139 449 125 478 132 493 139 491 117 520 102 535 110 543 135 553 136 560 150 577 157 581 188 598 207 624 212 644 220 628 237 612 260 605 282 620 300 640 318 633 340 618 351 608 370 580 387 565 407 542 426 528 445 507 433 476 406 449 405 432 398 407 384 385 373 367 362 353 371 331 378 300 366 277 356 255 337 240 326 233 306 205 299 192 281 177 259 175 238 165 219 172 190 153 180 131 181 Z" fill="#17514e" stroke="#50cbb6" stroke-width="2" stroke-linejoin="round" class="canton-shape" data-canton="Cuenca" tabindex="0" role="button" onclick="pickCanton('Cuenca')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();pickCanton('Cuenca')}"><title>Cuenca</title></path><path d="M87 201 L131 181 153 180 172 190 165 219 175 238 177 259 192 281 205 299 233 306 240 326 224 348 195 351 180 341 164 358 147 376 140 393 109 405 120 424 92 413 72 418 51 394 29 387 15 369 30 345 31 322 57 307 82 314 94 300 90 284 98 270 127 255 134 239 119 224 Z" fill="#27374a" stroke="#67788c" stroke-width="2" stroke-linejoin="round"><title>Camilo Ponce Enríquez</title></path><path d="M109 405 L140 393 147 376 164 358 180 341 195 351 224 348 240 326 255 337 277 356 267 380 243 402 229 421 239 445 257 456 262 479 241 506 226 526 216 550 179 542 158 550 133 548 112 555 78 550 97 526 111 499 101 479 113 455 120 424 Z" fill="#27374a" stroke="#67788c" stroke-width="2" stroke-linejoin="round"><title>Pucará</title></path><path d="M277 356 L300 366 331 378 325 400 323 426 338 444 331 464 346 471 359 494 377 509 373 526 348 549 339 582 315 569 286 565 265 569 245 562 216 550 226 526 241 506 262 479 257 456 239 445 229 421 243 402 267 380 Z" fill="#71452c" stroke="#e4a06a" stroke-width="2" stroke-linejoin="round" class="canton-shape" data-canton="Santa Isabel" tabindex="0" role="button" onclick="pickCanton('Santa Isabel')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();pickCanton('Santa Isabel')}"><title>Santa Isabel</title></path><path d="M331 378 L353 371 367 362 385 373 375 388 383 409 380 430 392 447 390 474 381 485 363 465 348 449 338 444 323 426 325 400 Z" fill="#27374a" stroke="#67788c" stroke-width="2" stroke-linejoin="round"><title>San Fernando</title></path><path d="M385 373 L407 384 432 398 449 405 476 406 507 433 528 445 522 470 509 494 488 483 465 483 437 491 411 500 394 520 377 509 359 494 346 471 331 464 338 444 348 449 363 465 381 485 390 474 392 447 380 430 383 409 375 388 Z" fill="#27374a" stroke="#67788c" stroke-width="2" stroke-linejoin="round"><title>Girón</title></path><path d="M339 582 L348 549 373 526 394 520 411 500 437 491 465 483 488 483 509 494 522 470 528 445 540 460 555 480 570 496 585 526 579 551 585 565 552 580 532 595 514 622 501 638 477 631 456 611 431 599 425 582 404 581 396 611 373 633 351 655 339 639 333 606 Z" fill="#27374a" stroke="#67788c" stroke-width="2" stroke-linejoin="round"><title>Nabón</title></path><path d="M351 655 L373 633 396 611 404 581 425 582 431 599 456 611 477 631 501 638 518 657 507 673 508 698 519 724 508 748 479 762 466 758 462 741 449 715 443 681 433 657 420 634 395 651 374 659 Z" fill="#27374a" stroke="#67788c" stroke-width="2" stroke-linejoin="round"><title>Oña</title></path><path d="M528 445 L542 426 565 407 580 387 608 370 618 351 633 340 640 318 660 312 683 327 693 308 710 321 729 340 752 348 772 360 767 377 753 402 731 409 714 422 701 447 685 456 668 482 648 498 636 489 614 507 597 516 585 526 570 496 555 480 540 460 Z" fill="#27374a" stroke="#67788c" stroke-width="2" stroke-linejoin="round"><title>Sígsig</title></path><path d="M693 261 L709 271 716 289 742 310 763 315 777 325 772 360 752 348 729 340 710 321 693 308 682 287 Z" fill="#27374a" stroke="#67788c" stroke-width="2" stroke-linejoin="round"><title>Chordeleg</title></path><path d="M644 220 L667 226 687 225 706 217 723 208 740 217 754 240 775 249 790 268 800 285 795 304 780 315 763 315 742 310 716 289 709 271 693 261 682 287 693 308 683 327 660 312 640 318 620 300 605 282 612 260 628 237 Z" fill="#27374a" stroke="#67788c" stroke-width="2" stroke-linejoin="round"><title>Gualaceo</title></path><path d="M624 212 L635 192 652 185 668 160 678 133 690 111 713 96 734 108 749 99 765 83 790 88 802 113 785 137 765 151 748 168 740 186 723 208 706 217 687 225 667 226 644 220 Z" fill="#27374a" stroke="#67788c" stroke-width="2" stroke-linejoin="round"><title>Paute</title></path><path d="M740 186 L748 168 765 151 785 137 797 145 790 171 777 194 768 208 740 217 723 208 Z" fill="#27374a" stroke="#67788c" stroke-width="2" stroke-linejoin="round"><title>Guachapala</title></path><path d="M768 208 L777 194 790 171 800 169 799 192 815 204 832 213 840 229 823 251 811 265 790 268 775 249 754 240 740 217 Z" fill="#27374a" stroke="#67788c" stroke-width="2" stroke-linejoin="round"><title>El Pan</title></path><path d="M790 88 L808 74 811 52 825 34 845 30 855 9 872 17 879 35 899 33 915 28 935 40 947 58 936 76 912 85 881 101 857 119 840 145 826 163 832 182 840 198 840 229 832 213 815 204 799 192 800 169 790 171 797 145 785 137 802 113 Z" fill="#27374a" stroke="#67788c" stroke-width="2" stroke-linejoin="round"><title>Sevilla de Oro</title></path><text x="130" y="309" fill="#b9c5d5" font-size="16" text-anchor="middle" pointer-events="none"><tspan x="130" dy="0">Camilo Ponce</tspan><tspan x="130" dy="17">Enríquez</tspan></text><text x="181" y="466" fill="#b9c5d5" font-size="16" text-anchor="middle" pointer-events="none"><tspan x="181" dy="0">Pucará</tspan></text><text x="353" y="418" fill="#b9c5d5" font-size="16" text-anchor="middle" pointer-events="none"><tspan x="353" dy="0">San</tspan><tspan x="353" dy="17">Fernando</tspan></text><text x="445" y="454" fill="#b9c5d5" font-size="16" text-anchor="middle" pointer-events="none"><tspan x="445" dy="0">Girón</tspan></text><text x="460" y="549" fill="#b9c5d5" font-size="16" text-anchor="middle" pointer-events="none"><tspan x="460" dy="0">Nabón</tspan></text><text x="475" y="688" fill="#b9c5d5" font-size="16" text-anchor="middle" pointer-events="none"><tspan x="475" dy="0">Oña</tspan></text><text x="642" y="412" fill="#b9c5d5" font-size="16" text-anchor="middle" pointer-events="none"><tspan x="642" dy="0">Sígsig</tspan></text><text x="739" y="303" fill="#b9c5d5" font-size="12" text-anchor="middle" pointer-events="none"><tspan x="739" dy="0">Chordeleg</tspan></text><text x="690" y="248" fill="#b9c5d5" font-size="16" text-anchor="middle" pointer-events="none"><tspan x="690" dy="0">Gualaceo</tspan></text><text x="728" y="132" fill="#b9c5d5" font-size="16" text-anchor="middle" pointer-events="none"><tspan x="728" dy="0">Paute</tspan></text><text x="766" y="170" fill="#b9c5d5" font-size="12" text-anchor="middle" pointer-events="none"><tspan x="766" dy="0">Guachapala</tspan></text><text x="792" y="224" fill="#b9c5d5" font-size="16" text-anchor="middle" pointer-events="none"><tspan x="792" dy="0">El Pan</tspan></text><text x="869" y="67" fill="#b9c5d5" font-size="16" text-anchor="middle" pointer-events="none"><tspan x="869" dy="0">Sevilla</tspan><tspan x="869" dy="17">de Oro</tspan></text><text x="540" y="55" text-anchor="middle" font-size="17" fill="#71839b">CAÑAR</text><text x="82" y="119" text-anchor="middle" font-size="17" fill="#71839b">GUAYAS</text><text x="83" y="625" text-anchor="middle" font-size="17" fill="#71839b">EL ORO</text><text x="315" y="725" text-anchor="middle" font-size="17" fill="#71839b">LOJA</text><text x="864" y="405" text-anchor="middle" font-size="17" fill="#71839b">MORONA SANTIAGO</text><text x="722" y="746" text-anchor="middle" font-size="17" fill="#71839b">ZAMORA CHINCHIPE</text><path d="M42 55V23m-7 12 7-12 7 12" stroke="#aab9cc" stroke-width="2" fill="none"/><text x="42" y="17" text-anchor="middle" fill="#aab9cc" font-size="14">N</text></svg><button id="spotCuenca" class="canton-tag" style="left:42%;top:30%" onclick="pickCanton('Cuenca')"><strong>Cuenca</strong><span id="countCuenca"></span></button><button id="spotSanta" class="canton-tag santa-tag" style="left:30%;top:60%" onclick="pickCanton('Santa Isabel')"><strong>Santa Isabel</strong><span id="countSanta"></span></button></div><div class="map-legend"><span><i style="background:#17514e"></i>Cuenca</span><span><i style="background:#71452c"></i>Santa Isabel</span><span><i style="background:#27374a"></i>Otros cantones</span></div></div>
+<div class="local-panel" id="localPanel"><div class="map-caption"><b id="localTitle">Detalle de Cuenca</b><small id="localSubtitle">Selecciona una parroquia</small></div><div class="local-frame"><svg viewBox="0 0 420 390" class="local-svg" role="img" aria-label="Detalle geográfico aproximado de las zonas orientales del cantón Cuenca"><rect width="420" height="390" fill="#0b1422"/><g transform="translate(-226 -65) scale(1.38)"><path class="parish-area" d="M199 115 L219 111 237 115 258 111 274 121 287 138 305 151 309 172 299 193 278 204 246 207 227 194 212 174 211 149 Z"></path><path class="parish-area" d="M278 118 L289 89 315 60 332 61 346 79 357 91 361 116 355 132 339 139 316 124 305 132 Z"></path><path class="parish-area" d="M287 138 L305 132 316 124 339 139 355 132 365 152 352 168 337 167 323 184 309 172 305 151 Z"></path><path class="parish-area" d="M355 132 L366 141 372 156 383 164 378 177 363 179 352 168 365 152 Z"></path><path class="parish-area" d="M323 184 L337 167 352 168 363 179 361 196 344 204 331 193 Z"></path><path class="parish-area" d="M212 174 L227 194 246 207 278 204 299 193 309 201 322 213 308 228 286 233 271 248 253 237 235 249 224 235 207 226 201 208 Z" data-zone="San Joaquín" role="button" tabindex="0" onclick="pickParish('San Joaquín')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();pickParish('San Joaquín')}"><title>San Joaquín (límite aproximado)</title></path><path class="parish-area" d="M207 226 L224 235 235 249 253 237 271 248 286 233 308 228 322 213 332 221 324 241 300 254 278 263 250 275 222 288 204 282 194 263 Z"></path><path class="parish-area" d="M363 179 L378 177 383 164 394 177 395 193 378 199 361 196 Z" data-zone="Ricaurte" role="button" tabindex="0" onclick="pickParish('Ricaurte')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();pickParish('Ricaurte')}"><title>Ricaurte (límite aproximado)</title></path><path class="parish-area" d="M394 177 L408 180 415 176 432 187 423 199 401 207 395 193 Z"></path><path class="parish-area" d="M395 193 L401 207 423 199 416 218 396 224 378 215 378 199 Z"></path><path class="parish-area" d="M331 193 L344 204 361 196 378 199 378 215 365 225 348 221 333 231 321 222 322 213 309 201 Z"></path><path class="parish-area" d="M324 241 L332 221 333 231 348 221 365 225 359 244 347 252 335 252 Z" data-zone="Turi" role="button" tabindex="0" onclick="pickParish('Turi')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();pickParish('Turi')}"><title>Turi (límite aproximado)</title></path><path class="parish-area" d="M365 225 L378 215 396 224 407 233 397 250 379 255 359 244 Z" data-zone="El Valle" role="button" tabindex="0" onclick="pickParish('El Valle')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();pickParish('El Valle')}"><title>El Valle (límite aproximado)</title></path><path class="parish-area" d="M300 254 L324 241 335 252 347 252 359 244 379 255 371 275 354 286 335 285 322 298 308 285 286 278 Z" data-zone="Tarqui" role="button" tabindex="0" onclick="pickParish('Tarqui')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();pickParish('Tarqui')}"><title>Tarqui (límite aproximado)</title></path><path class="parish-area" d="M222 288 L250 275 278 263 300 254 286 278 308 285 322 298 335 285 354 286 350 307 333 321 312 332 290 334 275 321 250 314 Z"></path><path class="parish-area" d="M379 255 L397 250 407 233 421 249 431 262 421 275 399 273 386 288 371 275 Z"></path><path class="parish-area" d="M371 275 L386 288 399 273 421 275 414 298 392 317 370 331 350 307 354 286 Z"></path><path class="parish-area" d="M350 307 L370 331 352 354 332 351 312 332 333 321 Z"></path><path d="M330 198 L344 204 361 196 374 202 375 213 365 225 348 221 333 228 324 219 Z" fill="#355b71" stroke="#7da8bf" stroke-width="1.1"/><title>Área urbana de Cuenca (esquema)</title></g><path d="M24 48V19m-5 9 5-9 5 9" stroke="#a1b6c7" stroke-width="1.5" fill="none"/><text x="24" y="14" text-anchor="middle" fill="#a1b6c7" font-size="11">N</text><text x="62" y="25" font-size="10" fill="#92a4ba">Sector oriental · Cuenca</text><path d="M128.66 233.08 L87 179" stroke="#93acbd" stroke-width="1.1" fill="none" opacity=".8"/><path d="M252.86 224.80 L148 113" stroke="#93acbd" stroke-width="1.1" fill="none" opacity=".8"/><path d="M288.74 197.20 L328 117" stroke="#93acbd" stroke-width="1.1" fill="none" opacity=".8"/><path d="M285.98 260.68 L348 252" stroke="#93acbd" stroke-width="1.1" fill="none" opacity=".8"/><path d="M247.34 262.06 L108 255" stroke="#93acbd" stroke-width="1.1" fill="none" opacity=".8"/><path d="M236.30 300.70 L210 352" stroke="#93acbd" stroke-width="1.1" fill="none" opacity=".8"/></svg><div id="mapParishes" class="map-parishes"></div></div><div class="local-santa-summary"><b>Santa Isabel</b><p>Cantón independiente de Azuay.</p><p>Los terrenos de la base están agrupados bajo Santa Isabel; no hay coordenadas individuales.</p></div><button id="santaLocal" class="mini-btn santa-local" onclick="pickParish('Santa Isabel')">Santa Isabel · <span id="santaLocalCount">30</span> terrenos</button></div></div>
+          <p class="footer-note">Mapa cantonal: contornos simplificados, redibujados a partir de <a href="https://commons.wikimedia.org/wiki/File:Cantones_de_Azuay.svg" target="_blank" rel="noopener">Cantones de Azuay (David C. S., 2024)</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>; adaptación cartográfica bajo la misma licencia. Detalle oriental de Cuenca: contornos esquemáticos adaptados del <a href="https://commons.wikimedia.org/wiki/File:DivisionTerritorialCuencaParroquiasRurales.png" target="_blank" rel="noopener">mapa de parroquias rurales de PAULOGARCIA2005 (2011)</a>, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. El Batán se indica como punto de referencia urbano. Los contornos y los puntos son aproximados; no son ubicaciones de lotes. Los recuentos corresponden al Excel.</p>
+          <div class="parroquia-pills" id="parroquiasPills"></div>
+        </article>
+
+        <article class="card section-pad">
+          <div class="kpi-grid" id="geoKpis"></div>
+        </article>
+      </section>
+    </div>
+
+    <div class="duo">
+      <article class="card section-pad">
+        <h3>Medidas de dispersión</h3>
+        <div class="chart" id="dispersionChart"></div>
+      </article>
+      <article class="card section-pad">
+        <h3>Precio unitario promedio por parroquia</h3>
+        <div class="chart" id="unitChart"></div>
+      </article>
+    </div>
+
+    <article class="card section-pad" style="margin-top:18px">
+      <h3>Conclusión · Mejor alternativa de terreno</h3>
+      <p class="subtle">Comparación académica multicriterio de los registros visibles. Actualiza los filtros para explorar otras alternativas.</p>
+      <div id="bestTerrain" aria-live="polite"></div>
+    </article>
+
+    <article class="card section-pad" style="margin-top:18px">
+      <h3>Terrenos visibles</h3>
+      <p class="subtle" id="tableMeta"></p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Cantón</th><th>Parroquia</th><th>Metraje</th><th>Valor</th><th>USD/m²</th><th>Zona</th><th>Topografía</th><th>Servicios</th><th>Alcantarillado</th></tr></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+
+  <section id="modelo" class="view">
+    <div class="dashboard-title">
+      <div>
+        <h2 style="margin:0 0 4px">Dashboard 2 · Regresión y error</h2>
+        <p>Recta de dispersión, covarianza, Pearson, R², EMC y diales de θ₀ y θ₁.</p>
+      </div>
+      <button class="ghost" onclick="showView('geo')">← Volver al dashboard 1</button>
+    </div>
+
+    <article class="card section-pad">
+      <div class="kpi-grid" id="modelKpis"></div>
+    </article>
+
+    <div class="grid-2-1">
+      <article class="card section-pad">
+        <h3>Línea interactiva sobre el diagrama de dispersión</h3><p class="subtle">Verde discontinua: ajuste óptimo · Naranja: recta manual. Puntos cian: Cuenca; naranjas: Santa Isabel.</p>
+        <div class="chart" id="scatterChart"></div>
+      </article>
+
+      <aside class="card section-pad">
+        <h3>Controles de θ₀ y θ₁</h3>
+        <div class="controls">
+          <div class="slider-card">
+            <div class="slider-head"><strong>θ₀ (intercepto)</strong><input id="theta0num" type="number"></div>
+            <input id="theta0" type="range" step="any">
+            <p class="subtle" id="theta0range"></p>
+          </div>
+          <div class="slider-card">
+            <div class="slider-head"><strong>θ₁ (pendiente)</strong><input id="theta1num" type="number" step="0.0001"></div>
+            <input id="theta1" type="range" step="any">
+            <p class="subtle" id="theta1range"></p>
+          </div>
+        </div>
+        <div class="filter-actions" style="margin-top:14px">
+          <button class="primary" id="optimalBtn" onclick="useOptimal()">Usar valores óptimos</button>
+          <button class="secondary" onclick="showView('geo')">Modificar filtros</button>
+        </div>
+        <div class="note" id="manualInfo">Mueve los diales para modificar la recta. Todos los indicadores y gráficos del modelo se actualizan automáticamente.</div>
+      </aside>
+    </div>
+
+    <div class="duo">
+      <article class="card section-pad"><h3>Error en función de θ₀</h3><p class="subtle">θ₁ fijo en su valor actual. Verde: mínimo del corte; naranja: valor manual.</p><div class="chart" id="theta0Chart"></div></article>
+      <article class="card section-pad"><h3>Error en función de θ₁</h3><p class="subtle">θ₀ fijo en su valor actual. Verde: mínimo del corte; naranja: valor manual.</p><div class="chart" id="theta1Chart"></div></article>
+    </div>
+
+    <article class="card section-pad" style="margin-top:18px">
+      <h3>Superficie 3D del error medio cuadrático</h3>
+      <p class="subtle">Altura = EMC (USD²). Verde: mínimo global · Naranja: parámetros actuales. Mueve los diales de θ₀ y θ₁ para desplazar el punto naranja; arrastra para girar la superficie o usa los controles.</p>
+      <div class="surface-controls"><label>Rotación <input id="surfaceAz" type="range" min="-180" max="180" value="-40"></label><label>Inclinación <input id="surfaceEl" type="range" min="15" max="75" value="34"></label><button class="mini-btn" id="surfaceReset">Restablecer vista</button></div>
+      <div id="surfaceChart" class="chart" aria-label="Superficie tridimensional del error cuadrático"></div>
+      <p id="surfaceInfo" class="subtle" aria-live="polite"></p>
+    </article>
+
+    <div class="duo">
+      <article class="card section-pad"><h3>Residuos del modelo manual</h3><div class="chart" id="residualChart"></div></article>
+      <article class="card section-pad"><h3>Reales vs. predichos</h3><div class="chart" id="actualChart"></div></article>
+    </div>
+
+    <article class="card section-pad" style="margin-top:18px">
+      <h3>Conclusiones automáticas</h3>
+      <div class="conclusions" id="conclusions"></div>
+      <p class="footer-note">Las conclusiones se sustentan en la selección filtrada actualmente. Si cambias filtros o parámetros, cambian los resultados. Los errores se evalúan dentro de la muestra, no constituyen validación con datos nuevos. El modelo es de regresión lineal simple y no incorpora otras variables explicativas como ubicación exacta, vista, vías o entorno.</p>
+    </article>
+  </section>
+</main>
+
+<script>
+const DATA = [{"id":1,"x":3485.0,"y":169000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"Tarqui"},{"id":2,"x":1333.0,"y":95000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"Tarqui"},{"id":3,"x":4243.0,"y":45000.0,"z":"Rural","a":"No","s":"Sí","t":"Irregular","p":"Tarqui"},{"id":4,"x":1000.0,"y":63900.0,"z":"Rural","a":"No","s":"Sí","t":"Irregular","p":"Tarqui"},{"id":5,"x":160.0,"y":13500.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"Tarqui"},{"id":6,"x":1860.0,"y":55000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"Tarqui"},{"id":7,"x":3000.0,"y":150000.0,"z":"Rural","a":"Sí","s":"No","t":"Irregular","p":"Tarqui"},{"id":8,"x":5454.0,"y":165000.0,"z":"Rural","a":"No","s":"Sí","t":"Irregular","p":"Tarqui"},{"id":9,"x":1600.0,"y":192000.0,"z":"Rural","a":"No","s":"Sí","t":"Irregular","p":"Tarqui"},{"id":10,"x":1431.0,"y":78000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"Tarqui"},{"id":11,"x":1000.0,"y":90000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"Tarqui"},{"id":12,"x":9500.0,"y":330000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"Tarqui"},{"id":13,"x":6428.0,"y":152675.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"Tarqui"},{"id":14,"x":2256.0,"y":82000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"Tarqui"},{"id":15,"x":1841.0,"y":82000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"Tarqui"},{"id":16,"x":10000.0,"y":330000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"Tarqui"},{"id":17,"x":9000.0,"y":35000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"Tarqui"},{"id":18,"x":1333.0,"y":105000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"Tarqui"},{"id":19,"x":674.0,"y":119000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"Tarqui"},{"id":20,"x":18000.0,"y":630000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"Tarqui"},{"id":21,"x":3226.0,"y":175000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"Tarqui"},{"id":22,"x":1200.0,"y":78000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"Tarqui"},{"id":23,"x":1000.0,"y":75000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"Tarqui"},{"id":24,"x":26000.0,"y":350000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"Tarqui"},{"id":25,"x":21000.0,"y":220000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"Tarqui"},{"id":26,"x":20000.0,"y":250000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"Tarqui"},{"id":27,"x":9000.0,"y":35000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"Tarqui"},{"id":28,"x":82000.0,"y":269000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"Tarqui"},{"id":29,"x":80000.0,"y":800000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"Tarqui"},{"id":30,"x":13333.0,"y":117000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"Tarqui"},{"id":31,"x":4700.0,"y":168000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"Ricaurte"},{"id":32,"x":710.0,"y":135000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"Ricaurte"},{"id":33,"x":357.0,"y":67500.0,"z":"Urbano","a":"Sí","s":"Sí","t":"Plano","p":"Ricaurte"},{"id":34,"x":1400.0,"y":174000.0,"z":"Rural","a":"No","s":"No","t":"Irregular","p":"Ricaurte"},{"id":35,"x":1640.0,"y":2620400.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"Ricaurte"},{"id":36,"x":430.0,"y":185000.0,"z":"Urbano","a":"Sí","s":"Sí","t":"Plano","p":"Ricaurte"},{"id":37,"x":3231.0,"y":115000.0,"z":"Rural","a":"No","s":"No","t":"Irregular","p":"Ricaurte"},{"id":38,"x":253.0,"y":73000.0,"z":"Urbano","a":"Sí","s":"Sí","t":"Plano","p":"Ricaurte"},{"id":39,"x":669.0,"y":74000.0,"z":"Rural","a":"No","s":"Sí","t":"Plano","p":"Ricaurte"},{"id":40,"x":2536.0,"y":135000.0,"z":"Rural","a":"No","s":"No","t":"Plano","p":"Ricaurte"},{"id":41,"x":406.0,"y":128000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"San Joaquín"},{"id":42,"x":1000.0,"y":168000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"San Joaquín"},{"id":43,"x":1000.0,"y":280000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"San Joaquín"},{"id":44,"x":1306.0,"y":198000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"San Joaquín"},{"id":45,"x":1740.0,"y":97000.0,"z":"Rural","a":"No","s":"No","t":"Irregular","p":"San Joaquín"},{"id":46,"x":765.0,"y":42000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"San Joaquín"},{"id":47,"x":1592.0,"y":92520.0,"z":"Rural","a":"No","s":"Sí","t":"Irregular","p":"San Joaquín"},{"id":48,"x":2400.0,"y":138000.0,"z":"Rural","a":"No","s":"Sí","t":"Irregular","p":"San Joaquín"},{"id":49,"x":710.3,"y":42378.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"San Joaquín"},{"id":50,"x":2100.0,"y":120000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"San Joaquín"},{"id":51,"x":1250.0,"y":181250.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"San Joaquín"},{"id":52,"x":1015.0,"y":147175.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"San Joaquín"},{"id":53,"x":1000.0,"y":145000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"San Joaquín"},{"id":54,"x":1050.0,"y":152250.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"San Joaquín"},{"id":55,"x":835.0,"y":121075.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"San Joaquín"},{"id":56,"x":1436.0,"y":398500.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"San Joaquín"},{"id":57,"x":1661.0,"y":260000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"San Joaquín"},{"id":58,"x":980.0,"y":160000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"San Joaquín"},{"id":59,"x":1452.0,"y":320000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"San Joaquín"},{"id":60,"x":706.0,"y":285000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"San Joaquín"},{"id":61,"x":602.0,"y":128000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"San Joaquín"},{"id":62,"x":28000.0,"y":7700000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"San Joaquín"},{"id":63,"x":28000.0,"y":4100000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"San Joaquín"},{"id":64,"x":975.0,"y":175000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"San Joaquín"},{"id":65,"x":2900.0,"y":680000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"San Joaquín"},{"id":66,"x":1100.0,"y":140000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"San Joaquín"},{"id":67,"x":650.0,"y":169000.0,"z":"Rural","a":"Sí","s":"No","t":"Plano","p":"San Joaquín"},{"id":68,"x":2000.0,"y":250000.0,"z":"Rural","a":"No","s":"No","t":"Plano","p":"San Joaquín"},{"id":69,"x":671.0,"y":148000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"San Joaquín"},{"id":70,"x":1000.0,"y":180000.0,"z":"Rural","a":"No","s":"No","t":"Plano","p":"San Joaquín"},{"id":71,"x":9000.0,"y":290000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"Ricaurte"},{"id":72,"x":7743.0,"y":1160000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"Ricaurte"},{"id":73,"x":941.0,"y":175000.0,"z":"Urbano","a":"Sí","s":"Sí","t":"Plano","p":"Ricaurte"},{"id":74,"x":1600.0,"y":118000.0,"z":"Rural","a":"No","s":"No","t":"Plano","p":"Ricaurte"},{"id":75,"x":340.74,"y":140000.0,"z":"Urbano","a":"Sí","s":"Sí","t":"Plano","p":"Ricaurte"},{"id":76,"x":2200.0,"y":450000.0,"z":"Rural","a":"No","s":"No","t":"Irregular","p":"Ricaurte"},{"id":77,"x":941.0,"y":175000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"Ricaurte"},{"id":78,"x":1500.0,"y":220000.0,"z":"Rural","a":"No","s":"No","t":"Irregular","p":"Ricaurte"},{"id":79,"x":5724.0,"y":890000.0,"z":"Rural","a":"No","s":"No","t":"Irregular","p":"Ricaurte"},{"id":80,"x":733.0,"y":150000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"Ricaurte"},{"id":81,"x":2774.3,"y":411500.0,"z":"Rural","a":"No","s":"No","t":"Irregular","p":"Ricaurte"},{"id":82,"x":2940.0,"y":2940000.0,"z":"Urbano","a":"Sí","s":"Sí","t":"Plano","p":"El Batán"},{"id":83,"x":968.0,"y":185000.0,"z":"Urbano","a":"Sí","s":"Sí","t":"Plano","p":"El Batán"},{"id":84,"x":404.0,"y":225000.0,"z":"Urbano","a":"Sí","s":"Sí","t":"Irregular","p":"El Batán"},{"id":85,"x":700.0,"y":685000.0,"z":"Urbano","a":"Sí","s":"Sí","t":"Plano","p":"El Batán"},{"id":86,"x":4495.0,"y":900000.0,"z":"Urbano","a":"Sí","s":"Sí","t":"Plano","p":"El Batán"},{"id":87,"x":7743.0,"y":1100000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"Ricaurte"},{"id":88,"x":1601.0,"y":320000.0,"z":"Rural","a":"No","s":"Sí","t":"Plano","p":"Ricaurte"},{"id":89,"x":2532.0,"y":700000.0,"z":"Rural","a":"No","s":"Sí","t":"Plano","p":"Ricaurte"},{"id":90,"x":1600.0,"y":225000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"Ricaurte"},{"id":91,"x":240.0,"y":49000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"Ricaurte"},{"id":92,"x":1300.0,"y":390000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"Ricaurte"},{"id":93,"x":9500.0,"y":290000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"Ricaurte"},{"id":94,"x":2301.0,"y":655000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"Ricaurte"},{"id":95,"x":1929.0,"y":90000.0,"z":"Rural","a":"No","s":"No","t":"Irregular","p":"Ricaurte"},{"id":96,"x":150.0,"y":195000.0,"z":"Urbano","a":"Sí","s":"Sí","t":"Plano","p":"El Batán"},{"id":97,"x":152.0,"y":143000.0,"z":"Urbano","a":"Sí","s":"Sí","t":"Plano","p":"El Batán"},{"id":98,"x":147.0,"y":135000.0,"z":"Urbano","a":"Sí","s":"Sí","t":"Plano","p":"El Batán"},{"id":99,"x":985.0,"y":1000000.0,"z":"Urbano","a":"Sí","s":"No","t":"Plano","p":"El Batán"},{"id":100,"x":396.0,"y":380000.0,"z":"Urbano","a":"Sí","s":"Sí","t":"Plano","p":"El Batán"},{"id":101,"x":950.0,"y":238000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"El Valle"},{"id":102,"x":1980.0,"y":157000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"El Valle"},{"id":103,"x":676.0,"y":67000.0,"z":"Rural","a":"No","s":"No","t":"Irregular","p":"El Valle"},{"id":104,"x":496.0,"y":62000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"El Valle"},{"id":105,"x":2307.54,"y":148000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"El Valle"},{"id":106,"x":1608.33,"y":67000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"El Valle"},{"id":107,"x":3098.0,"y":240000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"El Valle"},{"id":108,"x":1553.09,"y":105000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"El Valle"},{"id":109,"x":560.0,"y":45000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"El Valle"},{"id":110,"x":2870.0,"y":220000.0,"z":"Rural","a":"Sí","s":"No","t":"Irregular","p":"El Valle"},{"id":111,"x":625.0,"y":78000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"El Valle"},{"id":112,"x":1047.0,"y":48000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"El Valle"},{"id":113,"x":17946.0,"y":89000.0,"z":"Rural","a":"No","s":"No","t":"Irregular","p":"El Valle"},{"id":114,"x":4300.0,"y":320000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"El Valle"},{"id":115,"x":1381.0,"y":53000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"El Valle"},{"id":116,"x":1700.0,"y":120000.0,"z":"Rural","a":"No","s":"No","t":"Plano","p":"El Valle"},{"id":117,"x":8800.0,"y":530000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"El Valle"},{"id":118,"x":1370.0,"y":110000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"El Valle"},{"id":119,"x":1560.0,"y":120000.0,"z":"Rural","a":"No","s":"No","t":"Irregular","p":"El Valle"},{"id":120,"x":1980.0,"y":178200.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"El Valle"},{"id":121,"x":1608.0,"y":67000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"El Valle"},{"id":122,"x":983.32,"y":79900.0,"z":"Rural","a":"No","s":"No","t":"Irregular","p":"El Valle"},{"id":123,"x":520.0,"y":48500.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"El Valle"},{"id":124,"x":644.0,"y":79990.0,"z":"Rural","a":"No","s":"Sí","t":"Irregular","p":"El Valle"},{"id":125,"x":215.0,"y":9900.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"El Valle"},{"id":126,"x":6501.21,"y":360000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"El Valle"},{"id":127,"x":1320.0,"y":105000.0,"z":"Rural","a":"Sí","s":"No","t":"Plano","p":"El Valle"},{"id":128,"x":1685.0,"y":60770.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"El Valle"},{"id":129,"x":2000.0,"y":175000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"El Valle"},{"id":130,"x":983.23,"y":79900.0,"z":"Rural","a":"No","s":"Sí","t":"Irregular","p":"El Valle"},{"id":131,"x":1305.0,"y":650000.0,"z":"Urbano","a":"Sí","s":"Sí","t":"Plano","p":"El Batán"},{"id":132,"x":985.0,"y":270000.0,"z":"Urbano","a":"No","s":"No","t":"Plano","p":"El Batán"},{"id":133,"x":318.0,"y":470000.0,"z":"Urbano","a":"Sí","s":"Sí","t":"Plano","p":"El Batán"},{"id":134,"x":210.0,"y":161000.0,"z":"Urbano","a":"No","s":"No","t":"Plano","p":"El Batán"},{"id":135,"x":294.0,"y":230000.0,"z":"Urbano","a":"Sí","s":"Sí","t":"Plano","p":"El Batán"},{"id":136,"x":453.0,"y":180000.0,"z":"Urbano","a":"Sí","s":"Sí","t":"Irregular","p":"San Joaquín"},{"id":137,"x":350.0,"y":130000.0,"z":"Urbano","a":"Sí","s":"Sí","t":"Plano","p":"San Joaquín"},{"id":138,"x":4495.0,"y":900000.0,"z":"Urbano","a":"Sí","s":"Sí","t":"Plano","p":"San Joaquín"},{"id":139,"x":570.0,"y":295000.0,"z":"Urbano","a":"Sí","s":"Sí","t":"Plano","p":"San Joaquín"},{"id":140,"x":1800.0,"y":52000.0,"z":"Urbano","a":"Sí","s":"Sí","t":"Plano","p":"San Joaquín"},{"id":141,"x":570.0,"y":295000.0,"z":"Urbano","a":"Sí","s":"No","t":"Plano","p":"El Batán"},{"id":142,"x":432.0,"y":125000.0,"z":"Urbano","a":"Sí","s":"Sí","t":"Plano","p":"El Batán"},{"id":143,"x":2468.0,"y":475000.0,"z":"Rural","a":"No","s":"No","t":"Plano","p":"El Batán"},{"id":144,"x":246.0,"y":179000.0,"z":"Urbano","a":"Sí","s":"Sí","t":"Plano","p":"El Batán"},{"id":145,"x":283.0,"y":350000.0,"z":"Urbano","a":"Sí","s":"Sí","t":"Plano","p":"El Batán"},{"id":146,"x":1600.0,"y":192000.0,"z":"Rural","a":"Sí","s":"No","t":"Irregular","p":"Turi"},{"id":147,"x":6920.0,"y":400000.0,"z":"Rural","a":"No","s":"Sí","t":"Irregular","p":"Turi"},{"id":148,"x":5600.0,"y":550000.0,"z":"Urbano","a":"No","s":"No","t":"Irregular","p":"Turi"},{"id":149,"x":240.0,"y":20000.0,"z":"Urbano","a":"No","s":"No","t":"Plano","p":"Turi"},{"id":150,"x":246.25,"y":38000.0,"z":"Rural","a":"No","s":"Sí","t":"Plano","p":"Turi"},{"id":151,"x":375.0,"y":30000.0,"z":"Rural","a":"No","s":"No","t":"Irregular","p":"Turi"},{"id":152,"x":1749.0,"y":310000.0,"z":"Rural","a":"No","s":"No","t":"Irregular","p":"Turi"},{"id":153,"x":462.0,"y":20000.0,"z":"Urbano","a":"Sí","s":"Sí","t":"Plano","p":"Turi"},{"id":154,"x":1500.0,"y":42000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"Turi"},{"id":155,"x":1900.0,"y":35000.0,"z":"Rural","a":"No","s":"No","t":"Irregular","p":"Turi"},{"id":156,"x":766.0,"y":160000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"Turi"},{"id":157,"x":224.0,"y":28500.0,"z":"Rural","a":"No","s":"Sí","t":"Irregular","p":"Turi"},{"id":158,"x":2812.0,"y":450000.0,"z":"Rural","a":"No","s":"Sí","t":"Irregular","p":"Turi"},{"id":159,"x":670.0,"y":52000.0,"z":"Rural","a":"No","s":"Sí","t":"Irregular","p":"Turi"},{"id":160,"x":240.0,"y":20000.0,"z":"Rural","a":"No","s":"Sí","t":"Irregular","p":"Turi"},{"id":161,"x":5000.0,"y":250000.0,"z":"Rural","a":"No","s":"Sí","t":"Plano","p":"Turi"},{"id":162,"x":769.88,"y":84000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"Turi"},{"id":163,"x":598.94,"y":164000.0,"z":"Rural","a":"No","s":"No","t":"Plano","p":"Turi"},{"id":164,"x":1800.0,"y":640000.0,"z":"Rural","a":"No","s":"Sí","t":"Plano","p":"Turi"},{"id":165,"x":293.0,"y":75000.0,"z":"Rural","a":"No","s":"No","t":"Irregular","p":"Turi"},{"id":166,"x":213.0,"y":16036.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"Santa Isabel"},{"id":167,"x":315.0,"y":20265.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"Santa Isabel"},{"id":168,"x":207.0,"y":20265.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"Santa Isabel"},{"id":169,"x":1230.4,"y":25000.0,"z":"Rural","a":"No","s":"No","t":"Irregular","p":"Santa Isabel"},{"id":170,"x":336.0,"y":25200.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"Santa Isabel"},{"id":171,"x":345.0,"y":25939.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"Santa Isabel"},{"id":172,"x":345.0,"y":26483.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"Santa Isabel"},{"id":173,"x":361.0,"y":27097.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"Santa Isabel"},{"id":174,"x":454.0,"y":34056.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"Santa Isabel"},{"id":175,"x":958.0,"y":45000.0,"z":"Rural","a":"No","s":"Sí","t":"Plano","p":"Santa Isabel"},{"id":176,"x":1247.0,"y":47000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"Santa Isabel"},{"id":177,"x":1060.0,"y":47697.0,"z":"Rural","a":"No","s":"Sí","t":"Plano","p":"Santa Isabel"},{"id":178,"x":2758.0,"y":48000.0,"z":"Rural","a":"No","s":"Sí","t":"Irregular","p":"Santa Isabel"},{"id":179,"x":4200.0,"y":48500.0,"z":"Rural","a":"No","s":"Sí","t":"Irregular","p":"Santa Isabel"},{"id":180,"x":3517.0,"y":59789.0,"z":"Rural","a":"No","s":"Sí","t":"Irregular","p":"Santa Isabel"},{"id":181,"x":4005.0,"y":56070.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"Santa Isabel"},{"id":182,"x":1956.0,"y":58960.0,"z":"Rural","a":"No","s":"Sí","t":"Irregular","p":"Santa Isabel"},{"id":183,"x":2500.0,"y":75000.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"Santa Isabel"},{"id":184,"x":2522.0,"y":75664.0,"z":"Rural","a":"Sí","s":"Sí","t":"Plano","p":"Santa Isabel"},{"id":185,"x":1766.0,"y":76000.0,"z":"Rural","a":"No","s":"Sí","t":"Plano","p":"Santa Isabel"},{"id":186,"x":1597.0,"y":130000.0,"z":"Rural","a":"No","s":"Sí","t":"Plano","p":"Santa Isabel"},{"id":187,"x":1969.0,"y":118146.0,"z":"Rural","a":"No","s":"No","t":"Plano","p":"Santa Isabel"},{"id":188,"x":9691.0,"y":115000.0,"z":"Rural","a":"No","s":"No","t":"Irregular","p":"Santa Isabel"},{"id":189,"x":5000.0,"y":90000.0,"z":"Rural","a":"No","s":"No","t":"Plano","p":"Santa Isabel"},{"id":190,"x":3009.0,"y":144990.0,"z":"Rural","a":"No","s":"Sí","t":"Plano","p":"Santa Isabel"},{"id":191,"x":4200.0,"y":48500.0,"z":"Rural","a":"Sí","s":"Sí","t":"Irregular","p":"Santa Isabel"},{"id":192,"x":6660.0,"y":150000.0,"z":"Rural","a":"No","s":"No","t":"Irregular","p":"Santa Isabel"},{"id":193,"x":5000.0,"y":90000.0,"z":"Rural","a":"No","s":"No","t":"Plano","p":"Santa Isabel"},{"id":194,"x":1956.0,"y":58860.0,"z":"Rural","a":"No","s":"No","t":"Plano","p":"Santa Isabel"},{"id":195,"x":5000.0,"y":250000.0,"z":"Rural","a":"No","s":"Sí","t":"Plano","p":"Santa Isabel"}].map(d => ({...d, canton: d.p === 'Santa Isabel' ? 'Santa Isabel' : 'Cuenca'}));
+const COLORS = {teal:'#00e5ff', teal2:'#00c6ff', orange:'#ff9f1c', blue:'#a78bfa', text:'#f0f6ff', muted:'#c0cee1', grid:'#293b55', border:'#91a8c5', good:'#65ff6b', pink:'#ff4fc3'};
+const $ = id => document.getElementById(id);
+const fmt0 = new Intl.NumberFormat('es-EC');
+const money0 = new Intl.NumberFormat('es-EC',{style:'currency',currency:'USD',maximumFractionDigits:0});
+const money2 = new Intl.NumberFormat('es-EC',{style:'currency',currency:'USD',minimumFractionDigits:2,maximumFractionDigits:2});
+const ALL = 'Todos';
+let rows = [...DATA], model = null, theta = [0,0], bounds = [[0,1],[0,1]];
+
+function fmt(v,d=2){return Number.isFinite(v)?Number(v).toLocaleString('es-EC',{maximumFractionDigits:d,minimumFractionDigits:d}):'—'}
+function money(v){return Number.isFinite(v)?money0.format(v):'—'}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function compact(v){if(!Number.isFinite(v)) return '—'; const a=Math.abs(v); if(a>=1e6) return fmt(v/1e6,2)+'M'; if(a>=1e3) return fmt(v/1e3,1)+'k'; return fmt(v,0)}
+function mean(a){return a.length ? a.reduce((s,v)=>s+v,0)/a.length : NaN}
+function median(a){if(!a.length) return NaN; const b=[...a].sort((x,y)=>x-y), m=Math.floor(b.length/2); return b.length%2?b[m]:(b[m-1]+b[m])/2}
+function stats(a){if(!a.length) return {n:0,min:NaN,max:NaN,mean:NaN,median:NaN,range:NaN,var:NaN,sd:NaN,cv:NaN}; const m=mean(a), min=Math.min(...a), max=Math.max(...a); const v=a.length>1 ? a.reduce((s,x)=>s+(x-m)**2,0)/(a.length-1) : NaN; const sd=Math.sqrt(v); return {n:a.length,min,max,mean:m,median:median(a),range:max-min,var:v,sd,cv:(Number.isFinite(sd)&&m!==0)?sd/Math.abs(m)*100:NaN};}
+function covariance(xs,ys){if(xs.length<2||ys.length<2) return NaN; const mx=mean(xs), my=mean(ys); let s=0; for(let i=0;i<xs.length;i++) s+=(xs[i]-mx)*(ys[i]-my); return s/(xs.length-1)}
+function regression(r){if(r.length<2) return null; const xs=r.map(d=>d.x), ys=r.map(d=>d.y), sx=stats(xs), sy=stats(ys); if(!(sx.var>0) || !(sy.var>0)) return null; const cov = covariance(xs,ys); const b = cov/sx.var; const a = sy.mean - b*sx.mean; const sst = ys.reduce((s,y)=>s+(y-sy.mean)**2,0); const sse = ys.reduce((s,d,i)=>s + (ys[i] - (a+b*xs[i]))**2, 0); const mse = sse/r.length; const rVal = cov/(sx.sd*sy.sd); return {x:sx,y:sy,cov,a,b,r:rVal,r2:1-sse/sst,sst,mse,rmse:Math.sqrt(mse),rows:r}; }
+function mseFor(r,a,b){return mean(r.map(d=>(d.y-(a+b*d.x))**2))}
+function rmseFor(r,a,b){return Math.sqrt(mseFor(r,a,b))}
+function r2For(r,a,b){if(r.length<2) return NaN; const ybar=mean(r.map(d=>d.y)); const sst=r.reduce((s,d)=>s+(d.y-ybar)**2,0); if(sst===0) return NaN; const sse=r.reduce((s,d)=>s+(d.y-(a+b*d.x))**2,0); return 1-sse/sst}
+function association(r){const a=Math.abs(r); if(!Number.isFinite(a)) return 'no definida'; if(a<0.2) return 'muy débil'; if(a<0.4) return 'débil'; if(a<0.6) return 'moderada'; if(a<0.8) return 'fuerte'; return 'muy fuerte'}
+function extent(arr,pad=.06){ if(!arr.length) return [0,1]; let lo=Math.min(...arr), hi=Math.max(...arr); if(lo===hi){ const d=Math.max(Math.abs(lo)*0.15,1); lo-=d; hi+=d; } const d=(hi-lo)*pad; return [lo-d, hi+d]; }
+function graph(id,xd,yd,xlabel,ylabel,draw,{w=760,h=330,l=70,r=w-22,t=16,b=h-48}={}){ const xx=x=>l+(x-xd[0])/(xd[1]-xd[0])*(r-l), yy=y=>b-(y-yd[0])/(yd[1]-yd[0])*(b-t); let out=`<svg viewBox="0 0 ${w} ${h}" role="img"><defs><clipPath id="clip-${id}"><rect x="${l}" y="${t}" width="${r-l}" height="${b-t}"/></clipPath></defs>`; for(let i=0;i<=5;i++){ const xv=xd[0]+(xd[1]-xd[0])*i/5, yv=yd[0]+(yd[1]-yd[0])*i/5; out+=`<path d="M${xx(xv)} ${t}V${b} M${l} ${yy(yv)}H${r}" stroke="${COLORS.grid}" stroke-width="1"/>`; out+=`<text x="${xx(xv)}" y="${b+18}" text-anchor="middle" fill="${COLORS.muted}" font-size="11">${compact(xv)}</text>`; out+=`<text x="${l-8}" y="${yy(yv)+4}" text-anchor="end" fill="${COLORS.muted}" font-size="11">${compact(yv)}</text>`; }
+ out+=`<path d="M${l} ${t}V${b}H${r}" fill="none" stroke="${COLORS.border}"/><text x="${(l+r)/2}" y="${h-8}" text-anchor="middle" fill="${COLORS.text}" font-size="12">${esc(xlabel)}</text><text transform="translate(14 ${(t+b)/2}) rotate(-90)" text-anchor="middle" fill="${COLORS.text}" font-size="12">${esc(ylabel)}</text><g clip-path="url(#clip-${id})">${draw(xx,yy,{l,r,t,b})}</g></svg>`; $(id).innerHTML=out; return {xx,yy,l,r,t,b}; }
+function line(x1,y1,x2,y2,color=COLORS.blue,dash=''){ return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="3.5" ${dash?`stroke-dasharray="${dash}"`:''} />`; }
+function circle(x,y,c,tip,r=4){ return `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" fill-opacity=".96" stroke="#ffffff" stroke-width="0.8"><title>${esc(tip)}</title></circle>`; }
+function barChart(id,labels,series1,series2,label1='Metraje',label2='Valor'){ if(!labels.length){ $(id).innerHTML='<div class="empty">Sin datos para graficar.</div>'; return; } const max=Math.max(...series1,...series2,1), w=760,h=Math.max(280,labels.length*48+80), l=170,r=660,t=22,b=h-40; const x=v=>l+(v/max)*(r-l); let out=`<svg viewBox="0 0 ${w} ${h}">`; for(let i=0;i<=5;i++){ const v=max*i/5; out+=`<path d="M${x(v)} ${t}V${b}" stroke="${COLORS.grid}"/><text x="${x(v)}" y="${b+16}" text-anchor="middle" fill="${COLORS.muted}" font-size="11">${compact(v)}</text>`; } labels.forEach((lab,i)=>{ const y=t+18+i*46; out+=`<text x="${l-10}" y="${y+8}" text-anchor="end" fill="${COLORS.text}" font-size="12">${esc(lab)}</text>`; out+=`<rect x="${l}" y="${y-10}" width="${Math.max(0,x(series1[i])-l)}" height="12" rx="6" fill="${COLORS.teal}"/><rect x="${l}" y="${y+6}" width="${Math.max(0,x(series2[i])-l)}" height="12" rx="6" fill="${COLORS.orange}"/>`; out+=`<text x="${x(series1[i])+6}" y="${y}" fill="${COLORS.muted}" font-size="10">${compact(series1[i])}</text><text x="${x(series2[i])+6}" y="${y+16}" fill="${COLORS.muted}" font-size="10">${compact(series2[i])}</text>`; }); out+=`<rect x="${l}" y="${h-24}" width="12" height="12" fill="${COLORS.teal}" rx="4"/><text x="${l+18}" y="${h-14}" fill="${COLORS.text}" font-size="12">${label1}</text><rect x="${l+110}" y="${h-24}" width="12" height="12" fill="${COLORS.orange}" rx="4"/><text x="${l+128}" y="${h-14}" fill="${COLORS.text}" font-size="12">${label2}</text></svg>`; $(id).innerHTML=out; }
+function simpleBars(id,items,color=COLORS.blue,suffix=''){ if(!items.length){ $(id).innerHTML='<div class="empty">Sin datos para graficar.</div>'; return; } const max=Math.max(...items.map(d=>d.v),1), w=760,h=Math.max(280,items.length*42+40), l=170,r=660,t=18,b=h-24, x=v=>l+(v/max)*(r-l); let out=`<svg viewBox="0 0 ${w} ${h}">`; for(let i=0;i<=5;i++){ const v=max*i/5; out+=`<path d="M${x(v)} ${t}V${b}" stroke="${COLORS.grid}"/><text x="${x(v)}" y="${b+16}" text-anchor="middle" fill="${COLORS.muted}" font-size="11">${compact(v)}</text>`; } items.forEach((d,i)=>{ const y=t+10+i*38; out+=`<text x="${l-10}" y="${y+11}" text-anchor="end" fill="${COLORS.text}" font-size="12">${esc(d.name)}</text><rect x="${l}" y="${y}" width="${Math.max(1,x(d.v)-l)}" height="18" rx="8" fill="${d.color||color}"/><text x="${Math.min(r-4,x(d.v)+6)}" y="${y+13}" fill="${COLORS.text}" font-size="11">${d.label || fmt(d.v)+suffix}</text>`; }); out+='</svg>'; $(id).innerHTML=out; }
+
+function setOptions(id,arr,value=ALL){ const el=$(id); const prev=el.dataset.keep || el.value || value; el.innerHTML=''; arr.forEach(v=>{ const o=document.createElement('option'); o.value=v===ALL?'':v; o.textContent=v; el.appendChild(o); }); if([...el.options].some(o=>o.value===prev || (prev===ALL && o.value===''))) el.value=(prev===ALL?'':prev); }
+function initFilters(){
+  setOptions('f_canton',[ALL,'Cuenca','Santa Isabel']);
+  setOptions('f_zona',[ALL,'Rural','Urbano']);
+  setOptions('f_alc',[ALL,'Sí','No']);
+  setOptions('f_serv',[ALL,'Sí','No']);
+  setOptions('f_topo',[ALL,'Plano','Irregular']);
+  updateParroquiaOptions();
+  ['f_canton','f_parroquia','f_zona','f_alc','f_serv','f_topo'].forEach(id=>$(id).addEventListener('change', ()=>{ if(id==='f_canton') updateParroquiaOptions(); applyFilters(); }));
+  ['f_metraje','f_precio'].forEach(id=>$(id).addEventListener('input', ()=>{ updateRangeOutputs(); applyFilters(); }));
+}
+function updateRangeOutputs(){ $('metrajeOut').textContent = fmt0.format(+$('f_metraje').value)+' m²'; $('precioOut').textContent = money0.format(+$('f_precio').value); }
+function updateParroquiaOptions(){ const canton=$('f_canton').value; let opts=[ALL]; let available=[...new Set(DATA.filter(d=>!canton || d.canton===canton).map(d=>d.p))].sort((a,b)=>a.localeCompare(b)); setOptions('f_parroquia', opts.concat(available)); }
+function resetFilters(){ $('f_canton').value=''; updateParroquiaOptions(); $('f_parroquia').value=''; $('f_zona').value=''; $('f_alc').value=''; $('f_serv').value=''; $('f_topo').value=''; $('f_metraje').value=0; $('f_precio').value=7700000; updateRangeOutputs(); applyFilters(); }
+function filterData({ignoreCanton=false,ignoreParroquia=false}={}){ const c=$('f_canton').value, p=$('f_parroquia').value, z=$('f_zona').value, a=$('f_alc').value, s=$('f_serv').value, t=$('f_topo').value, minX=+$('f_metraje').value, maxY=+$('f_precio').value; return DATA.filter(d=>(ignoreCanton||!c||d.canton===c) && (ignoreParroquia||!p||d.p===p) && (!z||d.z===z) && (!a||d.a===a) && (!s||d.s===s) && (!t||d.t===t) && d.x>=minX && d.y<=maxY); }
+function pickCanton(name){ $('f_canton').value=name; updateParroquiaOptions(); $('f_parroquia').value=''; applyFilters(); }
+const MAP_POS={"San Joaquín":{"dot":[30.6333,59.7641],"label":[20.7143,45.8974]},"El Batán":{"dot":[60.2048,57.641],"label":[35.2381,28.9744]},"Ricaurte":{"dot":[68.7476,50.5641],"label":[78.0952,30.0]},"El Valle":{"dot":[68.0905,66.841],"label":[82.8571,64.6154]},"Turi":{"dot":[58.8905,67.1949],"label":[25.7143,65.3846]},"Tarqui":{"dot":[56.2619,77.1026],"label":[50.0,90.2564]}};
+function pickParish(p){const d=DATA.find(q=>q.p===p);if(!d)return;$('f_canton').value=d.canton;updateParroquiaOptions();$('f_parroquia').value=p;applyFilters();}
+function highlightMap(){const c=$('f_canton').value,p=$('f_parroquia').value; $('localPanel').classList.toggle('show-santa',c==='Santa Isabel');$('localTitle').textContent=c==='Santa Isabel'?'Detalle de Santa Isabel':'Detalle de Cuenca';$('localSubtitle').textContent=c==='Santa Isabel'?'Cantón independiente':'Selecciona una parroquia';document.querySelectorAll('.parish-area[data-zone]').forEach(el=>el.classList.toggle('is-selected',el.dataset.zone===p)); $('spotCuenca').classList.toggle('active',c==='Cuenca');$('spotSanta').classList.toggle('active',c==='Santa Isabel');document.querySelectorAll('.canton-shape').forEach(el=>el.classList.toggle('selected',el.dataset.canton===c));const base=filterData({ignoreCanton:true,ignoreParroquia:true});$('mapParishes').innerHTML=Object.entries(MAP_POS).map(([name,pos])=>{const n=base.filter(q=>q.p===name).length,active=p===name,dim=c==='Santa Isabel'||(p&&p!==name);return `<span class="reference-dot ${active?'active':''} ${dim?'dim':''}" style="left:${pos.dot[0]}%;top:${pos.dot[1]}%"></span><button type="button" class="map-pin ${active?'active':''} ${dim?'dim':''}" style="left:${pos.label[0]}%;top:${pos.label[1]}%" onclick="pickParish('${esc(name)}')" aria-label="${esc(name)}, ${n} terrenos"><b>${n}</b>${esc(name)}</button>`}).join('');$('santaLocalCount').textContent=base.filter(q=>q.p==='Santa Isabel').length;$('santaLocal').classList.toggle('active',p==='Santa Isabel');$('mapSelection').textContent=`${p||c||'Todos los cantones'} · ${rows.length} terrenos seleccionados`;}
+function renderParroquiaPills(){ const current=$('f_parroquia').value; const base=filterData({ignoreParroquia:true}); const counts={}; base.forEach(d=>counts[d.p]=(counts[d.p]||0)+1); const parroquias=[...new Set(DATA.filter(d=>!$('f_canton').value||d.canton===$('f_canton').value).map(d=>d.p))].sort((a,b)=>a.localeCompare(b)); let html=`<button class="mini-btn ${!current?'active':''}" onclick="document.getElementById('f_parroquia').value='';applyFilters()">Todas</button>`; html+=parroquias.map(p=>`<button class="mini-btn ${current===p?'active':''}" onclick="document.getElementById('f_parroquia').value='${esc(p)}';applyFilters()">${esc(p)} <span class="subtle">(${counts[p]||0})</span></button>`).join(''); $('parroquiasPills').innerHTML=html; }
+
+// Transparent, relative multicriteria ranking, independent of the regression.
+function terrainRanking(){
+ const valid=rows.filter(d=>Number.isFinite(d.x)&&d.x>0&&Number.isFinite(d.y)&&d.y>0);
+ const eligible=valid.filter(d=>d.s==='Sí'&&d.a==='Sí');
+ const percentile=(v,key,lower)=>{const values=eligible.map(key);return (values.filter(x=>lower?x>v:x<v).length+0.5*values.filter(x=>x===v).length)/values.length;};
+ const ranked=eligible.map(d=>({...d,unit:d.y/d.x,score:100*(.40*percentile(d.y/d.x,q=>q.y/q.x,true)+.30*percentile(d.y,q=>q.y,true)+.30*percentile(d.x,q=>q.x,false))})).sort((a,b)=>b.score-a.score||a.id-b.id);
+ return {ranked,eligible,valid};
+}
+function renderTerrainChoice(){
+ const {ranked,eligible,valid}=terrainRanking();
+ const el=$('bestTerrain');
+ if(!ranked.length){el.innerHTML='<p class="note">No hay terrenos con servicios básicos y alcantarillado que cumplan los filtros actuales. No se identifica una alternativa con ambas condiciones; amplía la selección para compararlas.</p>';return;}
+ const best=ranked[0];
+ const top=(list)=>{if(!list.length)return [];return list.filter(d=>Math.abs(d.score-list[0].score)<1e-9)};
+ const ties=top(ranked), rural=top(ranked.filter(d=>d.z==='Rural')),urban=top(ranked.filter(d=>d.z==='Urbano'));
+ const ids=list=>list.map(d=>'#'+d.id).join(', ');
+ const card=(label,list)=>{if(!list.length)return `<div class="choice-box"><small>${label}</small><p>Sin alternativas que cumplan los requisitos.</p></div>`;const d=list[0];return `<div class="choice-box"><small>${label}</small><strong>${esc(d.p)} · ${ids(list)}</strong><p><b>${money(d.y)}</b> · ${fmt(d.x,0)} m²<br>Precio unitario: ${money2.format(d.unit)}/m²<br>${esc(d.canton)} · ${esc(d.z)} · ${esc(d.t)}<br>Servicios básicos: Sí · Alcantarillado: Sí</p><p class="choice-score">Puntuación relativa: ${fmt(d.score,2)}/100</p>${list.length>1?'<small>Empate: los registros tienen la misma puntuación; revisar posibles duplicados.</small>':''}</div>`;};
+ const med=median(eligible.map(d=>d.y/d.x));
+ el.innerHTML=`<p class="note">De ${valid.length} terrenos válidos, ${eligible.length} cuentan con servicios básicos y alcantarillado. Se priorizan estos requisitos y se ordenan por precio unitario bajo (40%), precio total bajo (30%) y mayor metraje (30%), usando rangos percentiles dentro del grupo elegible. No se presume que una zona rural o urbana sea siempre superior.</p><div class="choice-grid">${card('Mejor equilibrio general',ties)}${card('Mejor alternativa rural',rural)}${card('Mejor alternativa urbana',urban)}</div><p><b>Conclusión:</b> con los criterios anteriores, ${ties.length>1?'los registros '+ids(ties)+' comparten':'el registro #'+best.id+' obtiene'} la mayor puntuación (${fmt(best.score,2)}/100). ${esc(best.p)}, en zona ${best.z.toLowerCase()}, destaca por ${fmt(best.x,0)} m² y un precio de ${money(best.y)}, equivalente a ${money2.format(best.unit)}/m², frente a una mediana de ${money2.format(med)}/m² entre los terrenos elegibles. ${best.unit<med?'Su precio unitario es inferior a esa mediana.':best.unit>med?'Su precio unitario supera esa mediana, pero el equilibrio de criterios favorece su posición.':'Su precio unitario coincide con esa mediana.'} La elección rural o urbana depende del uso previsto; las alternativas se muestran por separado. ${ties.length>1?'Los registros empatados deben comprobarse para determinar si corresponden al mismo predio. ':''}La base no verifica títulos, acceso, uso de suelo ni estado efectivo de los servicios; esta comparación no sustituye una tasación ni una inspección.</p>`;
+}
+
+function renderGeo(){ const x=stats(rows.map(d=>d.x)), y=stats(rows.map(d=>d.y)); const priceUnit=rows.map(d=>d.y/d.x).filter(Number.isFinite); const unit=stats(priceUnit); $('geoKpis').innerHTML = [
+  ['Terrenos visibles', rows.length, 'registros filtrados'],
+  ['Cantones', new Set(rows.map(d=>d.canton)).size, 'representados'],
+  ['Metraje medio', fmt(x.mean,2)+' m²', 'mediana: '+fmt(x.median,2)],
+  ['Valor medio', money(y.mean), 'mediana: '+money(y.median)],
+  ['Rango metraje', fmt(x.range,2)+' m²', 'mín: '+fmt(x.min,0)+' · máx: '+fmt(x.max,0)],
+  ['Rango valor', money(y.range), 'mín: '+money(y.min)+' · máx: '+money(y.max)],
+  ['Desv. estándar X', fmt(x.sd,2), 'CV: '+fmt(x.cv,2)+'%'],
+  ['Precio medio por m²', money(unit.mean), 'desv.: '+money(unit.sd)]
+].map(([a,b,c])=>`<div class="kpi"><label>${a}</label><b>${b}</b><small>${c}</small></div>`).join('');
+  $('dispersionChart').innerHTML = `<div class="table-wrap"><table><thead><tr><th>Medida</th><th>Metraje</th><th>Valor</th></tr></thead><tbody>${[['Rango','range','m²','USD'],['Varianza muestral','var','m⁴','USD²'],['Desv. estándar','sd','m²','USD'],['CV','cv','%','%']].map(([l,k,u,v])=>`<tr><td>${l}</td><td>${fmt(x[k],2)} ${u}</td><td>${fmt(y[k],2)} ${v}</td></tr>`).join('')}</tbody></table></div><p class="subtle">Rango y desviación estándar (escalas independientes)</p><div id="spreadXY"></div><p class="subtle">Varianza (magnitud logarítmica; unidades distintas, no comparar directamente)</p><div id="varXY"></div><p class="subtle">CV: comparación relativa (%)</p><div id="cvXY"></div>`;
+  function paired(id,key1,key2){const w=600,h=110;let out=`<svg viewBox="0 0 ${w} ${h}">`; [[x,'Metraje',COLORS.teal],[y,'Valor',COLORS.orange]].forEach(([v,l,c],i)=>{const yy=15+i*47,max=Math.max(v[key1]||0,v[key2]||0,1);out+=`<text x="5" y="${yy+10}" fill="${COLORS.text}" font-size="13">${l}</text><rect x="100" y="${yy}" width="${Math.max(0,(v[key1]||0)/max)*470}" height="11" fill="${c}" rx="3"><title>${fmt(v[key1],2)}</title></rect><rect x="100" y="${yy+15}" width="${Math.max(0,(v[key2]||0)/max)*470}" height="10" fill="${c}" opacity=".72" rx="3"><title>${fmt(v[key2],2)}</title></rect>`});$(id).innerHTML=out+'</svg>';} if(rows.length){paired('spreadXY','range','sd'); $('spreadXY').insertAdjacentHTML('beforeend','<small class="subtle">Barra sólida: rango · barra tenue: desviación estándar.</small>'); const vv=[{name:'Metraje',v:x.var,label:fmt(x.var,2)},{name:'Valor',v:y.var,label:fmt(y.var,2)}]; $('varXY').innerHTML=vv.map(q=>`<div style="margin:8px 0"><small>${q.name}: ${q.label}</small><div style="height:10px;border-radius:4px;background:${q.name==='Metraje'?COLORS.teal:COLORS.orange};width:${Number.isFinite(q.v)&&q.v>0?Math.min(100,Math.max(0,Math.log10(1+q.v)/Math.max(1,...vv.map(o=>Number.isFinite(o.v)?Math.log10(1+o.v):0))*100)):0}%"></div></div>`).join('');simpleBars('cvXY',[{name:'Metraje',v:x.cv,label:fmt(x.cv,2)+'%',color:COLORS.teal},{name:'Valor',v:y.cv,label:fmt(y.cv,2)+'%',color:COLORS.orange}].filter(q=>Number.isFinite(q.v)),COLORS.teal);} else $('spreadXY').textContent='Sin datos';
+  const byParroquia=[...new Set(rows.map(d=>d.p))].sort((a,b)=>a.localeCompare(b)).map(p=>{ const arr=rows.filter(d=>d.p===p).map(d=>d.y/d.x).filter(Number.isFinite); return {name:p,v:mean(arr),label:money(mean(arr))}; }).filter(d=>Number.isFinite(d.v)); simpleBars('unitChart', byParroquia, COLORS.blue);
+  $('tableMeta').textContent = `${rows.length} registros visibles · Precio promedio: ${money(y.mean)} · Metraje promedio: ${fmt(x.mean,2)} m²`;
+  $('tableBody').innerHTML = rows.map(d=>`<tr><td>${d.id}</td><td>${d.canton}</td><td>${d.p}</td><td>${fmt(d.x,0)}</td><td>${money(d.y)}</td><td>${money(d.y/d.x)}</td><td>${d.z}</td><td>${d.t}</td><td>${d.s}</td><td>${d.a}</td></tr>`).join('') || `<tr><td colspan="10">No hay registros con los filtros actuales.</td></tr>`;
+  const soft=filterData({ignoreCanton:true,ignoreParroquia:true});
+  $('countCuenca').textContent = `${soft.filter(d=>d.canton==='Cuenca').length} terrenos`;
+  $('countSanta').textContent = `${soft.filter(d=>d.canton==='Santa Isabel').length} terrenos`;
+  highlightMap(); renderParroquiaPills(); renderTerrainChoice();
+}
+function setupModel(){ model = regression(rows); if(!model){ $('modelKpis').innerHTML='<div class="empty">Se necesitan al menos dos registros con variación en X y Y para ajustar el modelo.</div>'; ['scatterChart','theta0Chart','theta1Chart','residualChart','actualChart','surfaceChart','conclusions'].forEach(id=>$(id).innerHTML='<div class="empty">Datos insuficientes.</div>'); $('surfaceInfo').textContent=''; $('manualInfo').textContent='Ajusta los filtros para obtener más de un terreno con variación en metraje y precio.'; ['theta0','theta1','theta0num','theta1num','optimalBtn'].forEach(id=>$(id).disabled=true); return; }
+  ['theta0','theta1','theta0num','theta1num','optimalBtn'].forEach(id=>$(id).disabled=false);
+  const xsd=Math.max(model.x.sd||1,1); const ysd=Math.max(model.y.sd||1,1); const slopePad=Math.max(Math.abs(model.b)*0.35, ysd/(xsd*3), 0.5);
+  bounds=[[model.a-ysd*0.9, model.a+ysd*0.9],[model.b-slopePad, model.b+slopePad]];
+  $('theta0').min=bounds[0][0]; $('theta0').max=bounds[0][1]; $('theta0').value=model.a;
+  $('theta1').min=bounds[1][0]; $('theta1').max=bounds[1][1]; $('theta1').value=model.b;
+  $('theta0num').value=model.a.toFixed(2); $('theta1num').value=model.b.toFixed(4);
+  $('theta0range').textContent=`Rango sugerido: ${money(bounds[0][0])} a ${money(bounds[0][1])}`;
+  $('theta1range').textContent=`Rango sugerido: ${fmt(bounds[1][0],4)} a ${fmt(bounds[1][1],4)} USD por m²`;
+  theta=[model.a,model.b];
+  renderModelKpis(); syncManual();
+}
+function renderModelKpis(){ $('modelKpis').innerHTML=[
+  ['Covarianza', fmt(model.cov,2), 'm² · USD'],
+  ['Pearson r', fmt(model.r,4), association(model.r)],
+  ['Ecuación óptima', `ŷ = ${fmt(model.a,2)} + ${fmt(model.b,4)}x`, 'regresión lineal simple'],
+  ['R² óptimo', fmt(model.r2*100,2)+'%', 'variación explicada'],
+  ['EMC óptimo', fmt(model.mse,2), 'USD²'],
+  ['RECM óptimo', money(model.rmse), 'raíz del error medio cuadrático'],
+  ['Pendiente', fmt(model.b,4), 'USD por m²'],
+  ['Intercepto', money(model.a), 'cuando X = 0']
+].map(([a,b,c])=>`<div class="kpi"><label>${a}</label><b>${b}</b><small>${c}</small></div>`).join(''); }
+function useOptimal(){ if(!model) return; theta=[model.a,model.b]; $('theta0').value=model.a; $('theta1').value=model.b; syncManual(); }
+function syncManual(fromNumber){ if(!model) return; let a=fromNumber?parseFloat($('theta0num').value):parseFloat($('theta0').value), b=fromNumber?parseFloat($('theta1num').value):parseFloat($('theta1').value); if(!Number.isFinite(a)) a=model.a; if(!Number.isFinite(b)) b=model.b; a=Math.max(bounds[0][0],Math.min(bounds[0][1],a)); b=Math.max(bounds[1][0],Math.min(bounds[1][1],b)); theta=[a,b]; $('theta0').value=a; $('theta1').value=b; $('theta0num').value=a.toFixed(2); $('theta1num').value=b.toFixed(4);
+  const mse=mseFor(rows,a,b), rmse=Math.sqrt(mse), r2=r2For(rows,a,b); $('manualInfo').innerHTML=`Recta manual actual: <b>ŷ = ${fmt(a,2)} + ${fmt(b,4)}x</b><br>EMC manual: <b>${fmt(mse,2)} USD²</b> · RECM manual: <b>${money(rmse)}</b> · R² manual: <b>${fmt(r2*100,2)}%</b>.`; drawScatter(); drawThetaCurves(); drawSurface(); drawResiduals(); drawActual(); renderConclusions(); }
+function drawScatter(){ const [a,b]=theta; const xs=rows.map(d=>d.x), ys=rows.map(d=>d.y); const xd=extent(xs), yd=extent([...ys, model.a+model.b*Math.min(...xs), model.a+model.b*Math.max(...xs), a+b*Math.min(...xs), a+b*Math.max(...xs)]); graph('scatterChart', xd, yd, 'Metraje (m²)', 'Valor económico (USD)', (x,y)=>{ let out=''; rows.forEach(d=>{ out+=circle(x(d.x),y(d.y),d.canton==='Santa Isabel'?COLORS.orange:COLORS.teal, `Terreno #${d.id}\n${d.canton} · ${d.p}\n${fmt(d.x,0)} m² · ${money(d.y)}`, 4.3); }); const x0=Math.min(...xs), x1=Math.max(...xs); out+=line(x(x0),y(model.a+model.b*x0),x(x1),y(model.a+model.b*x1),COLORS.good,'7 5'); out+=line(x(x0),y(a+b*x0),x(x1),y(a+b*x1),COLORS.orange); return out; }, {h:360}); }
+function drawThetaCurves(){ const [a,b]=theta; const n=80; const arr0=Array.from({length:n+1},(_,i)=>bounds[0][0]+(bounds[0][1]-bounds[0][0])*i/n).map(v=>({x:v,y:mseFor(rows,v,b)})); const arr1=Array.from({length:n+1},(_,i)=>bounds[1][0]+(bounds[1][1]-bounds[1][0])*i/n).map(v=>({x:v,y:mseFor(rows,a,v)})); const m0=Math.max(bounds[0][0],Math.min(bounds[0][1],model.y.mean-b*model.x.mean)); const m1=Math.max(bounds[1][0],Math.min(bounds[1][1],mean(rows.map(d=>d.x*(d.y-a)))/mean(rows.map(d=>d.x*d.x)))); drawLineCurve('theta0Chart',arr0,'θ₀ (USD)','EMC (USD²)',a,mseFor(rows,a,b),m0,mseFor(rows,m0,b)); drawLineCurve('theta1Chart',arr1,'θ₁ (USD/m²)','EMC (USD²)',b,mseFor(rows,a,b),m1,mseFor(rows,a,m1)); }
+function drawLineCurve(id,pts,xlab,ylab,currentX,currentY,optX,optY){ const xd=extent(pts.map(p=>p.x)), yd=extent(pts.map(p=>p.y)); graph(id,xd,yd,xlab,ylab,(x,y)=>{ let poly=`<polyline fill="none" stroke="${id==='theta0Chart'?COLORS.blue:COLORS.pink}" stroke-width="3.5" points="${pts.map(p=>`${x(p.x)},${y(p.y)}`).join(' ')}"/>`; poly+=line(x(optX),y(yd[0]),x(optX),y(yd[1]),COLORS.good,'6 4'); poly+=circle(x(optX),y(optY),COLORS.good,'Mínimo de este corte',6); poly+=circle(x(currentX),y(currentY),COLORS.orange,`Actual: ${fmt(currentY,2)}`,6); return poly; }, {h:300}); }
+function drawResiduals(){ const [a,b]=theta; const pred=rows.map(d=>a+b*d.x), resid=rows.map((d,i)=>d.y-pred[i]); const xd=extent(pred), yd=extent([...resid,0]); graph('residualChart',xd,yd,'Valor predicho','Residuo',(x,y)=>{ let out=line(x(xd[0]),y(0),x(xd[1]),y(0),COLORS.border,'5 4'); rows.forEach((d,i)=>{ out+=circle(x(pred[i]),y(resid[i]),d.canton==='Santa Isabel'?COLORS.orange:COLORS.teal, `Terreno #${d.id}\nResiduo: ${money(resid[i])}`,4.2); }); return out; },{h:300}); }
+function drawActual(){ const [a,b]=theta; const pred=rows.map(d=>a+b*d.x), vals=rows.map(d=>d.y); const both=extent([...pred,...vals]); graph('actualChart',both,both,'Valor real','Valor predicho',(x,y)=>{ let out=line(x(both[0]),y(both[0]),x(both[1]),y(both[1]),COLORS.border,'6 5'); rows.forEach((d,i)=>{ out+=circle(x(d.y),y(pred[i]),d.canton==='Santa Isabel'?COLORS.orange:COLORS.teal, `Terreno #${d.id}\nReal: ${money(d.y)}\nPredicho: ${money(pred[i])}`,4.2); }); return out; },{h:300}); }
+function renderConclusions(){ if(!model){ $('conclusions').innerHTML='<div class="empty">Datos insuficientes.</div>'; return; } const [a,b]=theta; const manualMSE=mseFor(rows,a,b), manualR2=r2For(rows,a,b), x=model.x, y=model.y; const items=[
+  ['Dispersión', `En la selección actual, el metraje tiene un rango de <b>${fmt(x.range,2)} m²</b> y el valor un rango de <b>${money(y.range)}</b>. Los coeficientes de variación son <b>${fmt(x.cv,2)}%</b> para X y <b>${fmt(y.cv,2)}%</b> para Y, lo que indica ${x.cv>y.cv?'mayor heterogeneidad relativa en el metraje':'mayor heterogeneidad relativa en el precio'}.`],
+  ['Asociación', `La covarianza muestral es <b>${fmt(model.cov,2)}</b> y el coeficiente de Pearson es <b>${fmt(model.r,4)}</b>, lo que evidencia una asociación lineal <b>${association(model.r)}</b> y ${model.r>=0?'positiva':'negativa'} entre metraje y valor.`],
+  ['Recta de regresión', `La recta óptima es <b>ŷ = ${fmt(model.a,2)} + ${fmt(model.b,4)}x</b>. La pendiente indica que, en promedio, por cada metro cuadrado adicional el valor cambia en <b>${money(model.b)}</b>.`],
+  ['Capacidad predictiva', `El modelo óptimo presenta <b>R² = ${fmt(model.r2*100,2)}%</b>. Esto significa que el metraje, por sí solo, explica aproximadamente ese porcentaje de la variabilidad del valor económico en la muestra filtrada.`],
+  ['Error del modelo', `Con los parámetros actuales, el <b>EMC</b> es <b>${fmt(manualMSE,2)} USD²</b> y el <b>R² manual</b> es <b>${fmt(manualR2*100,2)}%</b>. ${Math.abs(a-model.a)<1e-6 && Math.abs(b-model.b)<1e-6 ? 'Actualmente estás usando los parámetros que minimizan el error.' : 'Al mover los diales, puedes comparar el modelo manual con el óptimo y observar cómo se incrementa o reduce el error.'}`],
+  ['Residuos', `La nube de residuos permite verificar si los errores se distribuyen alrededor de cero. Si aparecen patrones claros o errores extremos, la recta simple puede ser insuficiente y convendría evaluar más variables explicativas.`]
+ ]; $('conclusions').innerHTML = items.map(([t,p])=>`<article><h4>${t}</h4><p>${p}</p></article>`).join(''); }
+function applyFilters(){ rows=filterData(); renderGeo(); setupModel(); updateHome(); }
+function updateHome(){ const global=regression(DATA); $('homeN').textContent=fmt0.format(DATA.length); $('homeParroquias').textContent=fmt0.format(new Set(DATA.map(d=>d.p)).size); if(global){ $('homeR2').textContent=fmt(global.r2*100,2)+'%'; $('homeR').textContent=fmt(global.r,4); } }
+function showView(id){ document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id)); document.querySelectorAll('[data-view-target]').forEach(b=>b.classList.toggle('active',b.dataset.viewTarget===id)); window.scrollTo({top:0,behavior:'smooth'}); }
+document.querySelectorAll('[data-view-target]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.viewTarget)));
+['theta0','theta1'].forEach(id=>$(id).addEventListener('input',()=>syncManual(false)));
+['theta0num','theta1num'].forEach(id=>$(id).addEventListener('change',()=>syncManual(true)));
+
+function drawSurface(){
+ if(!model)return;const [a,b]=theta,m=model,az=+$('surfaceAz').value*Math.PI/180,el=+$('surfaceEl').value*Math.PI/180,ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el),xd=bounds[0],yd=bounds[1],N=28;
+ const ex2=mean(rows.map(d=>d.x*d.x)),cost=(u,v)=>m.mse+(u-m.a)**2+2*(u-m.a)*(v-m.b)*m.x.mean+(v-m.b)**2*ex2;
+ const lo=m.mse,hi=Math.max(lo+1,...xd.flatMap(u=>yd.map(v=>cost(u,v))));
+ function P(u,v,z){const X=2*(u-xd[0])/(xd[1]-xd[0])-1,Y=2*(v-yd[0])/(yd[1]-yd[0])-1,Z=(z-lo)/(hi-lo)*1.6;let horiz=ca*X-sa*Y,depth=sa*X+ca*Y;return [450+horiz*214,285+(depth*se-Z*ce)*133,depth*ce+Z*se];}
+ function points(ps){return ps.map(p=>p.slice(0,2).map(v=>v.toFixed(2)).join(',')).join(' ')}
+ const at=(i,j)=>{const u=xd[0]+(xd[1]-xd[0])*i/N,v=yd[0]+(yd[1]-yd[0])*j/N;return {p:P(u,v,cost(u,v)),z:cost(u,v)}};
+ let faces=[];for(let i=0;i<N;i++)for(let j=0;j<N;j++){const q=[at(i,j),at(i+1,j),at(i+1,j+1),at(i,j+1)],h=mean(q.map(o=>o.z)),t=Math.max(0,Math.min(1,(h-lo)/(hi-lo)));const palette=[[0,218,255],[105,80,255],[255,54,158],[255,190,30]], k=Math.min(2,Math.floor(t*3)), u=t*3-k; let fill=`rgb(${palette[k].map((v,i)=>Math.round(v+(palette[k+1][i]-v)*u)).join(',')})`;faces.push({depth:mean(q.map(o=>o.p[2])),html:`<polygon points="${points(q.map(o=>o.p))}" fill="${fill}" stroke="#13283c" stroke-width=".45"><title>EMC: ${fmt(h,2)} USD²</title></polygon>`})}faces.sort((a,b)=>a.depth-b.depth);
+ const base=[P(xd[0],yd[0],lo),P(xd[1],yd[0],lo),P(xd[1],yd[1],lo),P(xd[0],yd[1],lo)],p0=P(xd[0],yd[0],lo),pz=P(xd[0],yd[0],hi);let out=`<svg viewBox="0 0 900 500" role="img" aria-label="Superficie 3D del EMC en función de theta cero y theta uno"><polygon points="${points(base)}" fill="#102033" stroke="#40556f" stroke-dasharray="5 4"/>`;
+ for(let i=0;i<=4;i++){let u=xd[0]+(xd[1]-xd[0])*i/4,v=yd[0]+(yd[1]-yd[0])*i/4;let p=P(u,yd[0],lo),q=P(xd[0],v,lo);out+=`<text x="${p[0]}" y="${p[1]+18}" text-anchor="middle" fill="#a5b6cb" font-size="11">${compact(u)}</text><text x="${q[0]-12}" y="${q[1]+5}" text-anchor="end" fill="#a5b6cb" font-size="11">${compact(v)}</text>`;}
+ out+=`<line x1="${p0[0]}" y1="${p0[1]}" x2="${pz[0]}" y2="${pz[1]}" stroke="#8496b0" stroke-dasharray="4 4"/>`+faces.map(f=>f.html).join('');
+ const lab=(p,t,dx,dy)=>`<text x="${p[0]+dx}" y="${p[1]+dy}" fill="#dbe8f7" font-size="13" text-anchor="middle" font-weight="600">${t}</text>`;
+ out+=lab(P((xd[0]+xd[1])/2,yd[0],lo),'θ₀ (USD)',0,40)+lab(P(xd[0],(yd[0]+yd[1])/2,lo),'θ₁ (USD/m²)',-35,28)+lab(pz,'EMC (USD²)',0,-12);
+ const opt=P(m.a,m.b,lo),now=P(a,b,cost(a,b));out+=`<circle cx="${opt[0]}" cy="${opt[1]}" r="9" fill="#65ff6b" stroke="#e9fff0" stroke-width="2"><title>Mínimo global: ${fmt(lo,2)}</title></circle><circle cx="${now[0]}" cy="${now[1]}" r="6" fill="#ff9f1c" stroke="#fff" stroke-width="1.8"><title>EMC actual: ${fmt(cost(a,b),2)}</title></circle><text x="18" y="22" fill="#65ff6b" font-size="13">● Mínimo global</text><text x="160" y="22" fill="#ff9f1c" font-size="13">● Modelo actual</text></svg>`;
+ $('surfaceChart').innerHTML=out;$('surfaceInfo').textContent=`EMC mínimo: ${fmt(lo,2)} USD² · EMC actual: ${fmt(mseFor(rows,a,b),2)} USD² · θ₀ óptimo: ${fmt(m.a,2)} · θ₁ óptimo: ${fmt(m.b,4)}`;
+}
+['surfaceAz','surfaceEl'].forEach(id=>$(id).addEventListener('input',drawSurface));$('surfaceReset').addEventListener('click',()=>{$('surfaceAz').value=-40;$('surfaceEl').value=34;drawSurface()});let drag3d=null;$('surfaceChart').addEventListener('pointerdown',e=>{drag3d={x:e.clientX,y:e.clientY,az:+$('surfaceAz').value,el:+$('surfaceEl').value};$('surfaceChart').setPointerCapture(e.pointerId)});$('surfaceChart').addEventListener('pointermove',e=>{if(!drag3d)return;$('surfaceAz').value=Math.max(-180,Math.min(180,drag3d.az+(e.clientX-drag3d.x)*.5));$('surfaceEl').value=Math.max(15,Math.min(75,drag3d.el+(e.clientY-drag3d.y)*.3));drawSurface()});['pointerup','pointercancel','lostpointercapture'].forEach(event=>$('surfaceChart').addEventListener(event,()=>drag3d=null));
+
+initFilters(); updateRangeOutputs(); applyFilters();
+</script>
+</body>
+</html>
